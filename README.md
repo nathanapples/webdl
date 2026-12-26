@@ -4,7 +4,7 @@
 
 A small self-hosted web UI for downloading from the web with gallery-dl and yt-dlp, in the spirit of gallery-dl-server, with:
 
-- **Metadata preview before download.** Paste a link and it reads the metadata (without downloading) and shows every field that will be used, plus the final file name for yt-dlp.
+- **Metadata preview before download.** Turn on **Metadata** and paste a link: it reads the metadata (without downloading) and shows every field that will be used, plus the final file name for yt-dlp.
 - **Metadata overrides.** Edit any field or add new ones (title, artist, album, tags, date…). Overrides apply to every item in a gallery or playlist.
   - yt-dlp: overrides go into the info dict before the file name is built and before `--embed-metadata` runs, so they change both the file name and the embedded tags.
   - gallery-dl: overrides are passed as `keywords`, so they appear in the sidecar `.json` and in any `{field}` used by your filename/directory formats.
