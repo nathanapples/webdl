@@ -1,3 +1,5 @@
+<img src="app/static/icons/icon.svg" alt="" width="96">
+
 # webdl
 
 A small self-hosted web UI for downloading from the web with gallery-dl and yt-dlp, in the spirit of gallery-dl-server, with:
