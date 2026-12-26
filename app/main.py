@@ -398,7 +398,7 @@ async def get_log(after: int = 0):
 @app.get("/log.txt")
 async def log_text(find: str = "", lines: int = 500, context: int = 0):
     """The activity log as plain text, easy to open on a phone and share.
-    /log.txt?find=ersties shows only lines containing that word (plus `context` lines around each)."""
+    /log.txt?find=example shows only lines containing that word (plus `context` lines around each)."""
     all_lines = [t for _, _, t in _log]
     if find:
         needle = find.lower()

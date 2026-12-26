@@ -165,13 +165,24 @@ ul.plain{margin:6px 0 0;padding-left:18px;font-size:14px}
 .items{width:100%;border-collapse:collapse;font-size:14px}
 .items td{padding:5px 6px;border-bottom:1px solid var(--line);vertical-align:top;word-break:break-all}
 
-/* queue */
-.job{padding:12px 0;border-bottom:1px solid var(--line)}
+/* log, simple view: one line per download */
+#jobs{margin-top:6px}
+.job{border-bottom:1px solid var(--line)}
 .job:last-child{border:0}
-.job .u{word-break:break-all;font-weight:500}
-.job .s{font-size:13px;color:var(--muted);word-break:break-all}
-.bar{height:5px;background:rgba(255,255,255,.15);border-radius:3px;overflow:hidden;margin-top:6px}
-.bar i{display:block;height:100%;background:#fff;transition:width .4s}
+.jline{position:relative;display:flex;align-items:center;white-space:nowrap}
+.jline button{background:none;border:0;color:inherit;font:inherit;cursor:pointer;border-radius:6px}
+.jline button:hover{background:rgba(255,255,255,.08)}
+.jopen{flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:10px 4px;text-align:left}
+.jname{flex:1;min-width:0;display:flex;font-size:15px}
+.jname span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:pre}
+.jname span:last-child{flex:none;white-space:pre}
+.jstat{flex:none;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+.jx{flex:none;width:40px;height:40px;padding:0;margin-right:-8px;display:grid;place-items:center}
+.jbar{position:absolute;left:0;bottom:-1px;height:2px;background:var(--accent);transition:width .4s}
+#jobinfo{padding:2px 4px 14px}
+#jobinfo .u{word-break:break-all;font-size:14px}
+#jobinfo pre{max-height:240px}
+#jobinfo .s{font-size:13px;color:var(--muted);word-break:break-word;margin:4px 0 8px}
 .st-done{color:var(--ok)}.st-error,.st-interrupted{color:var(--err)}.st-running{color:var(--accent)}
 
 /* settings page */
@@ -191,6 +202,7 @@ ul.plain{margin:6px 0 0;padding-left:18px;font-size:14px}
 .eng:last-child{border:0}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
 .seg button{background:none;border:0;color:var(--muted);font:inherit;font-size:14px;padding:4px 12px;cursor:pointer}
+.seg .dot{color:var(--err)}
 .seg button.on{background:rgba(255,255,255,.15);color:#fff}
 </style>
 </head>
@@ -240,21 +252,13 @@ ul.plain{margin:6px 0 0;padding-left:18px;font-size:14px}
         <div id="metabody"></div>
       </div>
       <div class="panel" id="logpanel" hidden>
-        <div class="row between"><b>Log</b>
-          <div class="row">
-            <label class="muted" style="font-size:14px;cursor:pointer" title="Extra detail from gallery-dl / yt-dlp for the next preview and downloads"><input type="checkbox" id="debug"> Verbose</label>
-          </div>
+        <div class="row between">
+          <div class="seg" role="group" aria-label="Log view"><button type="button" data-log="simple">Simple</button><button type="button" data-log="full">Full</button></div>
+          <button class="btn sm" id="btnClear">Clear finished</button>
+          <label class="muted" id="verboseBox" style="font-size:14px;cursor:pointer" title="Extra detail from gallery-dl / yt-dlp for the next preview and downloads"><input type="checkbox" id="debug"> Verbose</label>
         </div>
-        <pre id="applog"></pre>
-      </div>
-
-      <div class="panel" id="queue" hidden>
-        <div class="row between"><b>Queue</b><button class="btn sm" id="btnClear">Clear finished</button></div>
         <div id="jobs"></div>
-        <div id="logbox" hidden>
-          <div class="row between" style="margin-top:12px"><b id="logtitle" style="word-break:break-all">Log</b><button class="btn sm" onclick="closeLog()">Close log</button></div>
-          <pre id="logpre"></pre>
-        </div>
+        <pre id="applog"></pre>
       </div>
     </div>
   </div>
@@ -422,8 +426,8 @@ function toast(msg, ms){ return notify("info", "", esc(msg), ms || 3500); }
 function toastErr(msg, ms){ return notify("err", "Error", esc(msg), ms); }
 $("#toasts").addEventListener("click", e => {
   const a = e.target.closest("[data-open]"); if (!a) return;
-  e.preventDefault(); if (onSettings()) closeSettings(); openPanel = a.dataset.open; if (openPanel === "queue") loadJobs(); if (openPanel === "log") loadAppLog(true);
-  applyPanels(); renderHint();
+  e.preventDefault(); if (onSettings()) closeSettings(); openPanel = "log"; logView = "simple"; openJob = a.dataset.open || null;
+  showLog();
   const t = a.closest(".tst"); if (t && t._close) t._close();
   $("#hint").scrollIntoView({block: "nearest"});
 });
@@ -442,7 +446,8 @@ const siteOf = h => (!h || /^[\d.]+$/.test(h) || h.includes(":") || h.split(".")
 let profiles = [], cookies = [];
 let preview = null, previewErr = null, previewing = false, original = {}, overrides = {};
 let pvTimer = null, pvSeq = 0, pvStale = false, activeJobs = 0;
-let openPanel = null, defaultProf = null;  // one of: opts, queue, log, meta, prof
+let openPanel = null, defaultProf = null;  // one of: opts, log, meta, prof
+let logView = "simple";  // simple: one line per download, full: the activity log
 
 /* ---------- settings sheet ---------- */
 const BASE = location.pathname.replace(/settings\/?$/, "").replace(/[^/]*$/, "");
@@ -518,28 +523,45 @@ function renderHint(){
   const parts = [];
   const t = (k, label) => `<button class="tbtn ${openPanel===k?"on":""}" type="button" data-act="${k}">${label}</button>`;
   parts.push(t("opts", "Options"));
-  parts.push(t("queue", `Queue${activeJobs?` (${activeJobs})`:""}`));
-  parts.push(t("log", logErrors ? `Log <span class="dot">●</span>` : "Log"));
+  parts.push(t("log", `Log${activeJobs?` (${activeJobs})`:""}${logErrors?` <span class="dot">●</span>`:""}`));
   parts.push(t("meta", "Metadata"));
   $("#hint").innerHTML = parts.join("");
 }
 function applyPanels(){
   $("#opts").hidden = openPanel !== "opts";
-  $("#queue").hidden = openPanel !== "queue";
   $("#logpanel").hidden = openPanel !== "log";
+  const full = logView === "full";
+  $("#jobs").hidden = $("#btnClear").hidden = full;
+  $("#applog").hidden = $("#verboseBox").hidden = !full;
+  document.querySelectorAll("[data-log]").forEach(b => {
+    const on = b.dataset.log === logView; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on);
+    if (b.dataset.log === "full") b.innerHTML = `Full${fullErrors ? ` <span class="dot" title="New errors">●</span>` : ""}`;
+  });
   $("#metapanel").hidden = openPanel !== "meta";
 }
 $("#hint").addEventListener("click", e => {
   const a = e.target.closest("[data-act]"); if (!a) return;
   openPanel = openPanel === a.dataset.act ? null : a.dataset.act;
-  if (openPanel === "queue") loadJobs();
   try { localStorage.setItem("webdl.metadata", metaOn() ? "1" : "0"); } catch {}
   if (metaOn()) showMeta();
-  if (openPanel === "log") { logErrors = false; $("#applog")._first = true; loadAppLog(); }
+  if (openPanel === "log") showLog();
+  else { applyPanels(); renderHint(); }
+});
+const fullLogOn = () => openPanel === "log" && logView === "full";
+function showLog(){
+  logErrors = false; if (logView === "full") fullErrors = false;
   applyPanels(); renderHint();
+  if (logView === "full") { $("#applog")._first = true; logDirty = true; loadAppLog(); }
+  else loadJobs();
+}
+$("#logpanel").addEventListener("click", e => {
+  const b = e.target.closest("[data-log]"); if (!b || b.dataset.log === logView) return;
+  logView = b.dataset.log;
+  try { localStorage.setItem("webdl.logview", logView); } catch {}
+  showLog();
 });
 /* activity log (like gallery-dl-server) */
-let logSeq = 0, logLines = [], logErrors = false;
+let logSeq = 0, logLines = [], logErrors = false, fullErrors = false;
 async function loadAppLog(reset){
   if (reset) { logSeq = 0; logLines = []; }
   let r; try { r = await api(`api/log?after=${logSeq}`); } catch { return; }
@@ -547,9 +569,9 @@ async function loadAppLog(reset){
   let changed = !!reset;
   if (r.lines.length) {
     logLines = logLines.concat(r.lines).slice(-3000); logSeq = r.seq; changed = true;
-    if (openPanel !== "log" && r.lines.some(l => l.level === "error") && !reset) { logErrors = true; renderHint(); }
+    if (!fullLogOn() && r.lines.some(l => l.level === "error") && !reset) { fullErrors = true; if (openPanel !== "log") logErrors = true; applyPanels(); renderHint(); }
   }
-  if (openPanel === "log" && (changed || logDirty)) renderLog();
+  if (fullLogOn() && (changed || logDirty)) renderLog();
   else if (changed) logDirty = true;
 }
 let logDirty = true;
@@ -593,7 +615,7 @@ $("#applog").addEventListener("click", async () => {
     ok ? (all ? `${picked.length} lines` : `Newest ${picked.length} of ${logLines.length} lines`) : "Long-press the log and use Copy instead", 2500);
 });
 setInterval(() => loadAppLog(), 3000);
-document.addEventListener("selectionchange", () => { if (logDirty && openPanel === "log" && !logSelected()) setTimeout(() => { if (!logSelected()) renderLog(); }, 400); });
+document.addEventListener("selectionchange", () => { if (logDirty && fullLogOn() && !logSelected()) setTimeout(() => { if (!logSelected()) renderLog(); }, 400); });
 
 function showMeta(){
   if ($("#url").value.trim() && (pvStale || (!preview && !previewing))) doPreview(!!preview); else renderMeta();
@@ -1067,7 +1089,7 @@ async function go(){
   if (body.engine==="auto" && preview) body.engine = preview.engine;
   try {
     const j = await api("api/jobs", {method:"POST", body});
-    notify("ok", "Success!", `Added <a href="#" data-open="queue">one item</a> to the download queue.`, 8000, "job-" + j.id);
+    notify("ok", "Success!", `Added <a href="#" data-open="">one item</a> to the download queue.`, 8000, "job-" + j.id);
     seenJobs[j.id] = j.status;
     $("#url").value=""; dropPreview(); loadJobs();
   } catch(e){ toastErr(e.message, 6000); }
@@ -1125,8 +1147,8 @@ function renderTpl(tpl, meta, engine){
   return {text: s, missing};
 }
 
-/* ---------- queue ---------- */
-let openLog = null, seenJobs = null;
+/* ---------- downloads (the simple log) ---------- */
+let openJob = null, seenJobs = null;
 const shortUrl = u => { try { const x = new URL(u); return x.hostname.replace(/^www\./,"") + (x.pathname.length > 28 ? x.pathname.slice(0, 28) + "…" : x.pathname); } catch { return u; } };
 async function loadJobs(){
   let jobs; try { jobs = await api("api/jobs"); } catch { return; }
@@ -1135,38 +1157,88 @@ async function loadJobs(){
       const was = seenJobs[j.id];
       if (was && was !== j.status && (was === "queued" || was === "running")) {
         if (j.status === "done") notify("ok", "Download finished", `${esc(shortUrl(j.url))}${j.files ? ` · ${j.files} file${j.files>1?"s":""}` : ""}`, 5000, "job-" + j.id);
-        else if (j.status === "error") notify("err", "Download failed", `${esc(shortUrl(j.url))} · <a href="#" data-open="log">see log</a>`, 8000, "job-" + j.id);
+        else if (j.status === "error") notify("err", "Download failed", `${esc(shortUrl(j.url))} · <a href="#" data-open="${esc(j.id)}">see log</a>`, 8000, "job-" + j.id);
       }
     }
   }
   seenJobs = Object.fromEntries(jobs.map(j => [j.id, j.status]));
   const active = jobs.filter(j => j.status==="queued"||j.status==="running").length;
   if (active !== activeJobs) { activeJobs = active; renderHint(); }
-  if (openPanel !== "queue") return;
-  $("#jobs").innerHTML = jobs.length ? jobs.map(j => {
-    const pct = j.status==="done" ? 100 : (j.progress ?? 0), live = j.status==="queued"||j.status==="running";
-    const nov = Object.keys(j.overrides||{}).length;
-    return `<div class="job"><div class="u">${esc(j.url)}</div>
-      <div class="s"><span class="st-${j.status}">${esc(j.status)}</span> · ${esc(j.engine_used||j.engine)}${j.profile_name?` · ${esc(j.profile_name)}`:""}${nov?` · ${nov} edit${nov>1?"s":""}`:""}${j.files?` · ${j.files} file${j.files>1?"s":""}`:""} · ${new Date(j.created*1000).toLocaleString()}</div>
-      <div class="s mono">${esc(j.status_line||"")}</div>
-      ${live?`<div class="bar"><i style="width:${pct}%"></i></div>`:""}
-      <div class="row" style="margin-top:8px">
-        <button class="btn sm" onclick="showLog('${j.id}')">Log</button>
-        ${live?`<button class="btn sm" onclick="jobAct('${j.id}','cancel')">Cancel</button>`:`<button class="btn sm" onclick="jobAct('${j.id}','retry')">Retry</button><button class="btn sm" onclick="jobDel('${j.id}')">Remove</button>`}
-      </div></div>`;
-  }).join("") : `<p class="muted">Nothing queued yet.</p>`;
-  if (openLog) showLog(openLog, true);
+  if (openPanel !== "log" || logView !== "simple") return;
+  renderJobs(jobs);
 }
-async function jobAct(id, act){ try { await api(`api/jobs/${id}/${act}`, {method:"POST"}); loadJobs(); } catch(e){ toastErr(e.message); } }
-async function jobDel(id){ try { await api(`api/jobs/${id}`, {method:"DELETE"}); if (openLog===id) closeLog(); loadJobs(); } catch(e){ toastErr(e.message); } }
-async function showLog(id, quiet){
-  openLog = id; const j = await api(`api/jobs/${id}`);
-  $("#logbox").hidden = false; $("#logtitle").textContent = j.url;
-  const pre = $("#logpre"), atBottom = pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 20;
-  pre.textContent = (j.log||[]).join("\n") + (Object.keys(j.overrides||{}).length ? `\n\nEdits: ${JSON.stringify(j.overrides)}` : "");
-  if (!quiet || atBottom) pre.scrollTop = pre.scrollHeight;
+// One line per download: name, state, and one button. Tapping the line opens its details and log below it.
+const ENDED = {error:"Failed", cancelled:"Cancelled", interrupted:"Stopped"};
+const isLive = j => j.status === "queued" || j.status === "running";
+const fileCount = n => `${n} file${n>1?"s":""}`;
+function jobState(j){
+  if (j.status === "queued") return "Queued";
+  if (j.status === "running") return j.progress != null ? `${Math.floor(j.progress)}%` : j.files ? fileCount(j.files) : "Running";
+  if (j.status === "done") return j.files ? fileCount(j.files) : "Done";
+  return ENDED[j.status] || j.status;
 }
-function closeLog(){ openLog = null; $("#logbox").hidden = true; }
+// A long name is cut in the middle, because links from one site often differ only at the end.
+function jobName(url){
+  const n = url.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""), k = n.length > 24 ? n.length - 9 : n.length;
+  return `<span>${esc(n.slice(0, k))}</span><span>${esc(n.slice(k))}</span>`;
+}
+function jobLine(j){
+  const live = isLive(j), act = live ? "Cancel" : "Remove";
+  return `<button type="button" class="jopen" data-job="open" aria-expanded="${openJob===j.id}"><span class="jname">${jobName(j.url)}</span><span class="jstat st-${esc(j.status)}">${esc(jobState(j))}</span></button>
+    <button type="button" class="jx" data-job="${act.toLowerCase()}" aria-label="${act}" title="${act}"><svg width="16" height="16" viewBox="0 0 22 22" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M5 5l12 12M17 5L5 17"/></svg></button>
+    ${j.status==="running" && j.progress != null ? `<i class="jbar" style="width:${j.progress}%"></i>` : ""}`;
+}
+function renderJobs(jobs){
+  const box = $("#jobs"), ids = jobs.map(j => j.id).join();
+  if (openJob && !jobs.some(j => j.id === openJob)) openJob = null;
+  // Rows are rebuilt only when the list changes, so a refresh never closes the open log or moves its scroll.
+  if (box._ids !== ids) {
+    const info = $("#jobinfo"), top = info ? info.querySelector("pre").scrollTop : 0;
+    box._ids = ids;
+    box.innerHTML = jobs.length ? jobs.map(j => `<div class="job" data-id="${esc(j.id)}"><div class="jline"></div></div>`).join("") : `<p class="muted">Nothing queued yet.</p>`;
+    const row = info && [...box.children].find(r => r.dataset.id === info.dataset.id);
+    if (row) { row.append(info); info.querySelector("pre").scrollTop = top; }
+  }
+  jobs.forEach((j, i) => {
+    const line = box.children[i].firstElementChild, html = jobLine(j);
+    if (line._html !== html) { line._html = html; line.innerHTML = html; }
+  });
+  loadJobInfo();
+}
+async function loadJobInfo(){
+  const id = openJob, old = $("#jobinfo");
+  if (old && old.dataset.id !== id) old.remove();
+  if (!id) return;
+  let j; try { j = await api(`api/jobs/${id}`); } catch { return; }
+  if (openJob !== id) return;
+  const row = [...$("#jobs").children].find(r => r.dataset.id === id); if (!row) return;
+  let info = $("#jobinfo");
+  const fresh = !info;
+  if (fresh) {
+    info = document.createElement("div"); info.id = "jobinfo"; info.dataset.id = id;
+    info.innerHTML = `<div class="u"></div><div class="s"></div><button type="button" class="btn sm" data-job="retry">Retry</button><pre></pre>`;
+    row.append(info);
+  }
+  const edits = Object.keys(j.overrides||{}).length, put = (el, t) => { if (el.textContent !== t) el.textContent = t; };
+  put(info.querySelector(".u"), j.url);
+  put(info.querySelector(".s"), [j.engine_used||j.engine, j.profile_name, edits && `${edits} edit${edits>1?"s":""}`, j.files && fileCount(j.files), new Date(j.created*1000).toLocaleString()].filter(Boolean).join(" · "));
+  info.querySelector("[data-job=retry]").hidden = isLive(j);
+  const pre = info.querySelector("pre"), atBottom = pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 20;
+  // yt-dlp's progress line is not part of the log, so show it under the log while it runs.
+  const log = [...(j.log||[])]; if (j.status === "running" && j.status_line && j.status_line !== log[log.length-1]) log.push(j.status_line);
+  put(pre, (log.join("\n") || "No log yet.") + (edits ? `\n\nEdits: ${JSON.stringify(j.overrides)}` : ""));
+  if (fresh || atBottom) pre.scrollTop = pre.scrollHeight;
+}
+$("#jobs").addEventListener("click", async e => {
+  const b = e.target.closest("[data-job]"); if (!b) return;
+  const id = b.closest(".job").dataset.id, act = b.dataset.job;
+  if (act === "open") openJob = openJob === id ? null : id;
+  else {
+    try { await api(`api/jobs/${id}${act === "remove" ? "" : "/" + act}`, {method: act === "remove" ? "DELETE" : "POST"}); }
+    catch(err){ toastErr(err.message); }
+  }
+  loadJobs();
+});
 $("#btnClear").onclick = async () => { await api("api/jobs/clear", {method:"POST"}); loadJobs(); };
 setInterval(loadJobs, 2500);
 
@@ -1387,6 +1459,7 @@ async function loadFooter(){
 route(); refreshProfiles(); api("api/profiles/default").then(d => defaultProf = d).catch(() => {}); refreshCookies(); loadJobs(); loadFooter(); loadAppLog(true); setInterval(loadFooter, 60000);
 const qp = new URLSearchParams(location.search).get("url");
 if (qp) $("#url").value = qp;
+try { if (localStorage.getItem("webdl.logview") === "full") logView = "full"; } catch {}
 try { if (localStorage.getItem("webdl.metadata") === "1") openPanel = "meta"; } catch {}
 applyPanels(); renderHint(); if (metaOn()) refreshProfiles().then(showMeta);
 </script>
