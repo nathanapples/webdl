@@ -177,6 +177,7 @@ ul.plain{margin:6px 0 0;padding-left:18px;font-size:14px}
 .jname span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:pre}
 .jname span:last-child{flex:none;white-space:pre}
 .jstat{flex:none;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+@media (max-width:640px){.jn{display:none}}  /* a phone line has no room for the count; it is in the details */
 .jx{flex:none;width:40px;height:40px;padding:0;margin-right:-8px;display:grid;place-items:center}
 .jbar{position:absolute;left:0;bottom:-1px;height:2px;background:var(--accent);transition:width .4s}
 #jobinfo{padding:2px 4px 14px}
@@ -1174,7 +1175,7 @@ const fileCount = n => `${n} file${n>1?"s":""}`;
 function jobState(j){
   if (j.status === "queued") return "Queued";
   if (j.status === "running") return j.progress != null ? `${Math.floor(j.progress)}%` : j.files ? fileCount(j.files) : "Running";
-  if (j.status === "done") return j.files ? fileCount(j.files) : "Done";
+  if (j.status === "done") return "Finished";
   return ENDED[j.status] || j.status;
 }
 // A long name is cut in the middle, because links from one site often differ only at the end.
@@ -1184,7 +1185,7 @@ function jobName(url){
 }
 function jobLine(j){
   const live = isLive(j), act = live ? "Cancel" : "Remove";
-  return `<button type="button" class="jopen" data-job="open" aria-expanded="${openJob===j.id}"><span class="jname">${jobName(j.url)}</span><span class="jstat st-${esc(j.status)}">${esc(jobState(j))}</span></button>
+  return `<button type="button" class="jopen" data-job="open" aria-expanded="${openJob===j.id}"><span class="jname">${jobName(j.url)}</span><span class="jstat st-${esc(j.status)}">${esc(jobState(j))}${j.status==="done" && j.files ? `<span class="jn"> · ${fileCount(j.files)}</span>` : ""}</span></button>
     <button type="button" class="jx" data-job="${act.toLowerCase()}" aria-label="${act}" title="${act}"><svg width="16" height="16" viewBox="0 0 22 22" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M5 5l12 12M17 5L5 17"/></svg></button>
     ${j.status==="running" && j.progress != null ? `<i class="jbar" style="width:${j.progress}%"></i>` : ""}`;
 }
