@@ -1,13 +1,13 @@
 services:
-  webui-dl:
-    image: ghcr.io/nathanapples/webui-dl:latest
-    container_name: webui-dl
+  webdl:
+    image: ghcr.io/nathanapples/webdl:latest
+    container_name: webdl
     environment:
       - PUID=1000
       - PGID=1000
       - TZ=America/Denver
     volumes:
-      - /apps/webui-dl:/config
+      - /apps/webdl:/config
       - /path/to/downloads:/downloads
     ports:
       - 7341:7341

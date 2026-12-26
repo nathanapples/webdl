@@ -3,7 +3,7 @@
 Loaded by gallery-dl's "python" post-processor (event "after") and imported by the
 preview runner, so the preview shows exactly what will be written.
 
-Configuration comes from environment variables set by webui-dl:
+Configuration comes from environment variables set by webdl:
   WEBUI_EMBED_TAGS  {"tag": "gallery-dl format string", ...}
   WEBUI_MEDIA_EXT   ["mp4", "mkv", ...]  file types that can hold tags
   WEBUI_SOURCE_URL  the link that was queued, available as {source_url}
@@ -78,7 +78,7 @@ def render(kwdict, templates=None):
 
 
 def _log(level, msg):
-    print(f"[webui-dl][{level}] {msg}", file=sys.stderr, flush=True)
+    print(f"[webdl][{level}] {msg}", file=sys.stderr, flush=True)
 
 
 def tag(kwdict):
