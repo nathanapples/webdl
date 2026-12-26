@@ -18,7 +18,7 @@
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-html{-webkit-text-size-adjust:100%}
+html{-webkit-text-size-adjust:100%;scrollbar-gutter:stable}
 body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:16px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
 a{color:var(--ink)}
 .nav{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--bg2);border-bottom:1px solid var(--line);padding:10px 16px;padding-top:max(10px,env(safe-area-inset-top))}
@@ -27,17 +27,14 @@ a{color:var(--ink)}
 .nav .brand{font-weight:600;letter-spacing:.01em}
 .nav svg{flex:0 0 auto}
 .wrap{width:100%;max-width:1100px;margin:0 auto;padding:clamp(10px,5vw,48px) 16px 40px;flex:1}
-body.home{height:100vh;height:100dvh;overflow:hidden}
-#home{flex:1 1 auto;min-height:0;width:100%;max-width:1100px;margin:0 auto;padding:0 16px;display:flex;flex-direction:column}
-#home .above{flex:1 1 0;display:flex;flex-direction:column;justify-content:flex-end;transition:flex-grow .3s ease}
-#home .below{flex:1 1 0;min-height:0;display:flex;flex-direction:column;transition:flex-grow .3s ease}
-#home.open .above{flex-grow:0;padding-top:12px}
-#home.open .below{flex-grow:1}
-#home .below > #summary,#home .below > .hint,#home > form{flex:0 0 auto}
-#panels{flex:1 1 auto;min-height:0;overflow-y:auto;padding-bottom:12px;-webkit-overflow-scrolling:touch}
+/* Home: the space above the URL bar depends only on the screen size, so opening a panel never moves the
+   bar; the page scrolls instead. svh, not dvh: it stays put while a phone's address bar hides. */
+body.home{min-height:100vh;min-height:100svh}
+#home{flex:1 0 auto;width:100%;max-width:1100px;margin:0 auto;padding:0 16px}
+#home .above{display:flex;flex-direction:column;justify-content:flex-end;padding-top:12px;min-height:calc(50vh - 77px);min-height:calc(50svh - 77px)}
+#panels{padding-bottom:12px}
 #panels > .panel:first-child{margin-top:12px}
-#logpanel:not([hidden]){display:flex;flex-direction:column;height:calc(100% - 16px);box-sizing:border-box}
-#logpanel #applog{flex:1 1 auto;min-height:80px;max-height:none}
+#logpanel #applog{height:55vh;height:55svh;max-height:none}
 h1{font-weight:300;font-size:clamp(46px,11vw,84px);line-height:1;margin:0 0 28px;text-align:center;letter-spacing:-.01em}
 h1 .logo{display:block;width:clamp(230px,62vw,400px);height:auto;margin:0 auto}
 footer{flex:0 0 auto;text-align:center;font-size:13px;color:var(--muted);padding:10px 16px;padding-bottom:max(10px,env(safe-area-inset-bottom))}
@@ -103,10 +100,9 @@ pre{font:12px/1.45 var(--mono);background:rgba(0,0,0,.28);border:1px solid var(-
 #opts:not([hidden]){display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 #opts > *{flex:1 1 180px}
 
-/* preview summary */
-#summary{height:30px;margin-top:12px;display:flex;align-items:center;justify-content:center;gap:6px;overflow:hidden;white-space:nowrap;font-size:14px}
-#summary .pill{flex:0 1 auto;min-width:0}
-#summary .err{overflow:hidden;text-overflow:ellipsis}
+/* site, item count and artist, at the top of the Metadata panel */
+#summary{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+#summary:empty{display:none}
 
 /* metadata editor */
 .mrow{display:grid;grid-template-columns:190px 1fr 64px;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
@@ -117,7 +113,6 @@ pre{font:12px/1.45 var(--mono);background:rgba(0,0,0,.28);border:1px solid var(-
 .mrow.ro .v{word-break:break-word}
 .mrow.ov .v{color:var(--accent)}
 .mrow.ov input,.mrow.ov textarea{color:var(--field-ink)}
-#summary .row{flex-wrap:wrap}
 .sect{margin-top:16px}
 .sect > .l{margin-top:0}
 .kv{display:grid;grid-template-columns:150px 1fr;gap:4px 12px;font-size:14px}
@@ -223,7 +218,6 @@ ul.plain{margin:6px 0 0;padding-left:18px;font-size:14px}
     <button type="submit">Submit</button>
   </form>
   <div class="below">
-    <div id="summary"></div>
     <div class="hint" id="hint"></div>
 
     <div id="panels">
@@ -242,6 +236,7 @@ ul.plain{margin:6px 0 0;padding-left:18px;font-size:14px}
           <div class="row" id="profbtns"></div>
         </div>
         <p class="help" id="profinfo"></p>
+        <div id="summary"></div>
         <div id="metabody"></div>
       </div>
       <div class="panel" id="logpanel" hidden>
@@ -385,7 +380,7 @@ ul.plain{margin:6px 0 0;padding-left:18px;font-size:14px}
       <label class="row" style="margin-top:14px;gap:10px;cursor:pointer"><input type="checkbox" id="s_embed_overrides" style="width:18px;height:18px"> Write edited tags (title, artist, album…) into gallery-dl video/audio files</label>
       <div class="row" style="margin-top:14px"><button class="btn solid" id="btnSaveSettings">Save</button></div>
       <label class="l" style="margin-top:22px">Bookmarklet</label>
-      <p class="help">Drag to your bookmarks bar to open the current page here with a preview: <a id="bm" class="pill hi" href="#">webdl this</a></p>
+      <p class="help">Drag to your bookmarks bar to open the current page here: <a id="bm" class="pill hi" href="#">webdl this</a></p>
     </div>
   </div>
 </div>
@@ -430,7 +425,7 @@ $("#toasts").addEventListener("click", e => {
   e.preventDefault(); if (onSettings()) closeSettings(); openPanel = a.dataset.open; if (openPanel === "queue") loadJobs(); if (openPanel === "log") loadAppLog(true);
   applyPanels(); renderHint();
   const t = a.closest(".tst"); if (t && t._close) t._close();
-  $("#panels").scrollTop = 0;
+  $("#hint").scrollIntoView({block: "nearest"});
 });
 async function api(path, opts={}){
   const o = {...opts, headers:{"Content-Type":"application/json", ...(opts.headers||{})}};
@@ -446,7 +441,7 @@ const siteOf = h => (!h || /^[\d.]+$/.test(h) || h.includes(":") || h.split(".")
 /* ---------- state ---------- */
 let profiles = [], cookies = [];
 let preview = null, previewErr = null, previewing = false, original = {}, overrides = {};
-let pvTimer = null, pvSeq = 0, activeJobs = 0;
+let pvTimer = null, pvSeq = 0, pvStale = false, activeJobs = 0;
 let openPanel = null, defaultProf = null;  // one of: opts, queue, log, meta, prof
 
 /* ---------- settings sheet ---------- */
@@ -459,7 +454,7 @@ function route(){
   $("#navHome").hidden = set; $("#navBack").hidden = !set; $("#navSettings").hidden = set;
   document.title = set ? "Settings · webdl" : "webdl";
   if (set) openTab(document.querySelector("#stabs button.on").dataset.t);
-  window.scrollTo(0, 0); if ($("#panels")) $("#panels").scrollTop = 0;
+  window.scrollTo(0, 0);
 }
 function openSettings(){ if (!onSettings()) { history.pushState({fromHome: true}, "", BASE + "settings"); route(); } }
 function closeSettings(){
@@ -483,12 +478,22 @@ function openTab(t){
 }
 
 /* ---------- main input ---------- */
-$("#url").addEventListener("input", () => { clearTimeout(pvTimer); renderHint(); if (openPanel === "meta") renderMeta(); pvTimer = setTimeout(() => { if (/^https?:\/\/\S+\.\S+/.test($("#url").value.trim())) doPreview(); }, 700); });
-$("#url").addEventListener("paste", () => setTimeout(() => { clearTimeout(pvTimer); renderHint(); doPreview(); }, 30));
-$("#profile").onchange = () => { draft = null; renderHint(); renderMeta(); if ($("#url").value.trim()) doPreview(); };
-$("#engine").onchange = () => { if ($("#url").value.trim()) doPreview(); };
+/* Metadata is only read while the Metadata button is on. A change made while it is off is picked up when
+   it is turned on again. */
+const metaOn = () => openPanel === "meta";
+function dropPreview(){  // the link or how it is read changed: forget the old metadata and any edits to it
+  clearTimeout(pvTimer); pvSeq++; previewing = false; preview = null; previewErr = null; pvStale = false;
+  original = {}; resetEdits(); renderMeta();
+}
+function rereadMeta(){  // same link, other settings: keep the edits
+  if (metaOn() && $("#url").value.trim()) doPreview(!!preview); else pvStale = true;
+}
+$("#url").addEventListener("input", () => { dropPreview(); if (metaOn()) pvTimer = setTimeout(() => { if (metaOn() && /^https?:\/\/\S+\.\S+/.test($("#url").value.trim())) doPreview(); }, 700); });
+$("#url").addEventListener("paste", () => setTimeout(() => { if (metaOn()) doPreview(); }, 30));
+$("#profile").onchange = $("#engine").onchange = () => { dropPreview(); if (metaOn()) doPreview(); };
+$("#extra").onchange = rereadMeta;
 try { $("#debug").checked = (localStorage.getItem("webdl.verbose") ?? localStorage.getItem("webui-dl.verbose")) === "1"; } catch {}
-$("#debug").onchange = () => { try { localStorage.setItem("webdl.verbose", $("#debug").checked ? "1" : "0"); } catch {} if ($("#url").value.trim()) doPreview(); };
+$("#debug").onchange = () => { try { localStorage.setItem("webdl.verbose", $("#debug").checked ? "1" : "0"); } catch {} rereadMeta(); };
 $("#mainform").onsubmit = e => { e.preventDefault(); go(); };
 
 function matchLocal(url){
@@ -510,27 +515,26 @@ function activeProfile(){
   return {p: profiles.find(x => x.id === sel) || null, auto:false};
 }
 function renderHint(){
-  const parts = [], {p} = activeProfile();
+  const parts = [];
   const t = (k, label) => `<button class="tbtn ${openPanel===k?"on":""}" type="button" data-act="${k}">${label}</button>`;
   parts.push(t("opts", "Options"));
   parts.push(t("queue", `Queue${activeJobs?` (${activeJobs})`:""}`));
   parts.push(t("log", logErrors ? `Log <span class="dot">●</span>` : "Log"));
-  if ($("#url").value.trim() || preview) parts.push(t("meta", "Metadata"));
+  parts.push(t("meta", "Metadata"));
   $("#hint").innerHTML = parts.join("");
 }
 function applyPanels(){
-  if (openPanel === "meta" && !preview && !$("#url").value.trim()) openPanel = null;
   $("#opts").hidden = openPanel !== "opts";
   $("#queue").hidden = openPanel !== "queue";
   $("#logpanel").hidden = openPanel !== "log";
   $("#metapanel").hidden = openPanel !== "meta";
-  $("#home").classList.toggle("open", !!openPanel);
 }
 $("#hint").addEventListener("click", e => {
   const a = e.target.closest("[data-act]"); if (!a) return;
   openPanel = openPanel === a.dataset.act ? null : a.dataset.act;
   if (openPanel === "queue") loadJobs();
-  if (openPanel === "meta") renderMeta();
+  try { localStorage.setItem("webdl.metadata", metaOn() ? "1" : "0"); } catch {}
+  if (metaOn()) showMeta();
   if (openPanel === "log") { logErrors = false; $("#applog")._first = true; loadAppLog(); }
   applyPanels(); renderHint();
 });
@@ -591,11 +595,16 @@ $("#applog").addEventListener("click", async () => {
 setInterval(() => loadAppLog(), 3000);
 document.addEventListener("selectionchange", () => { if (logDirty && openPanel === "log" && !logSelected()) setTimeout(() => { if (!logSelected()) renderLog(); }, 400); });
 
+function showMeta(){
+  if ($("#url").value.trim() && (pvStale || (!preview && !previewing))) doPreview(!!preview); else renderMeta();
+}
+function resetEdits(){ overrides = {}; metaItem = 0; metaEdit = false; draft = null; savingAs = false; naming = null; }
 async function doPreview(keep=false){
   const url = $("#url").value.trim(); if (!url) return;
-  if (!keep) { overrides = {}; metaItem = 0; metaEdit = false; draft = null; savingAs = false; naming = null; }
+  clearTimeout(pvTimer); pvStale = false;
+  if (!keep) resetEdits();
   const seq = ++pvSeq; previewing = true; previewErr = null;
-  renderSummary(); if (openPanel === "meta") renderMeta();
+  renderMeta();
   try {
     const res = await api("api/preview", {method:"POST", body:reqBody()});
     if (seq !== pvSeq) return;
@@ -605,8 +614,7 @@ async function doPreview(keep=false){
     preview = null; previewErr = e;
   }
   previewing = false;
-  renderSummary(); renderHint(); applyPanels();
-  if (openPanel === "meta") renderMeta();
+  renderMeta();
   loadAppLog();
   if (!$("#pedit").hidden) renderExample();
 }
@@ -630,9 +638,7 @@ const short = (t, max) => t.length > max ? t.slice(0, max) + "…" : t;
 
 function renderSummary(){
   const box = $("#summary");
-  if (previewing) { box.innerHTML = `<span class="spin"></span> <span class="muted">Reading metadata…</span>`; return; }
-  if (previewErr) { box.innerHTML = `<span class="err" title="${esc(previewErr.message)}">⚠ ${esc(previewErr.message)} (see Log)</span>`; return; }
-  if (!preview) { box.innerHTML = ""; return; }
+  if (previewing || !preview) { box.innerHTML = ""; return; }
   const r = preview, n = r.count, items = r.items || [];
   const first = items[0] ? (items[0].raw || items[0].meta) : {};
   const shared = {...original, ...overrides};
@@ -650,7 +656,7 @@ function renderProfPanel(){
   const url = $("#url").value.trim(), host = hostOf(url), sel = $("#profile").value, {p, auto} = activeProfile();
   let info;
   if (sel === "-") info = "Only the <b>Default</b> profile is used.";
-  else if (!url) info = "Paste a link to see which profile matches.";
+  else if (!url) info = "Paste a link to see its metadata.";
   else if (p) info = auto ? `Auto-detected <b>${esc(p.name)}</b> for ${esc(host)}, on top of the Default profile.` : `Using <b>${esc(p.name)}</b> on top of the Default profile.`;
   else info = `No site profile matches ${esc(host || "this link")}; the <b>Default</b> profile is used.`;
   $("#profinfo").innerHTML = info;
@@ -741,13 +747,13 @@ function setFileTag(f, newTag){
     else d.prof.embed_tags[t] = left;
   }
   if (newTag) d.prof.embed_tags[newTag] = (f === "date" && preview.engine === "gallery-dl") ? "{date:%Y-%m-%d}" : `{${f}}`;
-  d.dirty = true; renderMeta(); renderSummary();
+  d.dirty = true; renderMeta();
 }
 function toggleFav(f){
   const d = ensureDraft(); if (!d) return;
   const favs = effFields().slice();
   d.prof.fields = favs.includes(f) ? favs.filter(x => x !== f) : [...favs, f];
-  d.dirty = true; renderMeta(); renderSummary();
+  d.dirty = true; renderMeta();
 }
 function diffTags(base, now){
   const out = {};
@@ -814,12 +820,12 @@ function closeNaming(){ naming = null; renderMeta(); }
 function applyNaming(){
   const d = ensureDraft(); if (!d) return;
   d.prof.naming = {...(d.prof.naming || {}), [naming.engine]: patternOf(naming.toks)};
-  d.dirty = true; naming = null; renderMeta(); renderSummary();
+  d.dirty = true; naming = null; renderMeta();
 }
 function resetNaming(){
   const d = ensureDraft(); if (!d) return;
   const n = {...(d.prof.naming || {})}; delete n[naming.engine];
-  d.prof.naming = n; d.dirty = true; naming = null; renderMeta(); renderSummary();
+  d.prof.naming = n; d.dirty = true; naming = null; renderMeta();
 }
 function namingPreview(toks){
   const sample = {...rowData(), source_url: $("#url").value.trim()};
@@ -916,10 +922,10 @@ function bindNaming(){
 }
 
 function renderMeta(){
-  renderProfPanel();
+  renderProfPanel(); renderSummary();
   const body = $("#metabody");
   if (previewing) { body.innerHTML = `<p class="muted"><span class="spin"></span> Reading metadata…</p>`; return; }
-  if (!preview) { body.innerHTML = previewErr ? `<p class="err">${esc(previewErr.message)}</p>` : ""; return; }
+  if (!preview) { body.innerHTML = previewErr ? `<p class="err">⚠ ${esc(previewErr.message)} (see Log)</p>` : ""; return; }
   const r = preview, items = r.items || [], it = curItem(), n = items.length;
   const pname = r.profile ? r.profile.name : "Default";
   const data = rowData();
@@ -954,7 +960,7 @@ function renderMeta(){
       ? (sv.length > 80 || sv.includes("\n") ? `<textarea class="f" data-k="${esc(k)}" rows="3">${esc(sv)}</textarea>` : `<input class="f" data-k="${esc(k)}" value="${esc(sv)}">`)
       : `<span class="vt">${esc(asText(v)) || '<span class="muted">(empty)</span>'}</span>`;
     return `<div class="trow ${isOv ? "ov" : ""}">
-      <div class="tf"><button type="button" class="star ${fav ? "on" : ""}" data-fav="${esc(k)}" title="${fav ? "Remove from favorites" : "Favorite: always show this field and its bubble"}">${fav ? "★" : "☆"}</button><span class="mono">${esc(k)}</span>${isOv ? ' <span class="pill hi">edited</span>' : ""}${isOv ? ` <button class="linkx" data-reset="${esc(k)}">reset</button>` : ""}</div>
+      <div class="tf"><button type="button" class="star ${fav ? "on" : ""}" data-fav="${esc(k)}" title="${fav ? "Remove from favorites" : "Favorite: always show this field"}">${fav ? "★" : "☆"}</button><span class="mono">${esc(k)}</span>${isOv ? ' <span class="pill hi">edited</span>' : ""}${isOv ? ` <button class="linkx" data-reset="${esc(k)}">reset</button>` : ""}</div>
       <div class="tv">${val}</div>
       <div class="tt"><select class="f tsel" data-tag="${esc(k)}" aria-label="File tag for ${esc(k)}">${opts}</select>${extra}</div>
     </div>`;
@@ -1010,7 +1016,7 @@ function renderMeta(){
         <div class="trow th"><div class="tf">Field</div><div class="tv">Value</div><div class="tt">File tag</div></div>
         ${rows || `<p class="muted" style="padding:8px 0">No favorite fields in this link. Turn on "all fields" and tap ☆ to add some.</p>`}
       </div>
-      <p class="help">☆ favorites a field: it always shows here and as a bubble. File tag picks which tag the value is written into.</p>
+      <p class="help">☆ favorites a field: it always shows here, at the top. File tag picks which tag the value is written into.</p>
       ${metaEdit ? `<div class="row" style="margin-top:12px">
         <input class="f mono" id="nk" placeholder="new field" style="flex:1 1 140px;width:auto">
         <input class="f" id="nv" placeholder="value" style="flex:2 1 180px;width:auto">
@@ -1031,14 +1037,14 @@ function renderMeta(){
   body.querySelectorAll("[data-fav]").forEach(b => b.onclick = () => toggleFav(b.dataset.fav));
   body.querySelectorAll("[data-tag]").forEach(el => el.onchange = () => setFileTag(el.dataset.tag, el.value));
   body.querySelectorAll("[data-k]").forEach(el => el.addEventListener("change", () => setField(el.dataset.k, el.value)));
-  body.querySelectorAll("[data-reset]").forEach(b => b.onclick = () => { delete overrides[b.dataset.reset]; renderMeta(); renderSummary(); });
+  body.querySelectorAll("[data-reset]").forEach(b => b.onclick = () => { delete overrides[b.dataset.reset]; renderMeta(); });
   if ($("#btnAdd")) $("#btnAdd").onclick = () => { const k=$("#nk").value.trim(); if(!/^[A-Za-z_][A-Za-z0-9_]*$/.test(k)) return toast("Field names: letters, numbers, underscore"); setField(k,$("#nv").value,true); };
   if ($("#btnRefresh")) $("#btnRefresh").onclick = () => doPreview(true);
   if ($("#btnSaveSame")) {
     $("#btnSaveSame").onclick = () => saveDraft(false);
     $("#btnSaveNew").onclick = () => { savingAs = !savingAs; $("#saveNewRow").hidden = !savingAs; if (savingAs) $("#newProfName").select(); };
     $("#btnSaveNewGo").onclick = () => saveDraft(true);
-    $("#btnDiscard").onclick = () => { draft = null; savingAs = false; naming = null; renderMeta(); renderSummary(); };
+    $("#btnDiscard").onclick = () => { draft = null; savingAs = false; naming = null; renderMeta(); };
   }
 }
 function parseLike(orig, s){
@@ -1052,7 +1058,7 @@ function setField(k, s, force=false){
   const src = curItem() ? (curItem().raw || curItem().meta) : original;
   const v = parseLike(src[k], s);
   if (!force && JSON.stringify(v)===JSON.stringify(src[k])) delete overrides[k]; else overrides[k] = v;
-  renderMeta(); renderSummary();
+  renderMeta();
 }
 async function go(){
   const url = $("#url").value.trim(); if (!url) return toast("Paste a link first");
@@ -1063,9 +1069,7 @@ async function go(){
     const j = await api("api/jobs", {method:"POST", body});
     notify("ok", "Success!", `Added <a href="#" data-open="queue">one item</a> to the download queue.`, 8000, "job-" + j.id);
     seenJobs[j.id] = j.status;
-    $("#url").value=""; preview=null; previewErr=null; overrides={}; original={};
-    if (openPanel === "meta") openPanel = null;
-    applyPanels(); renderSummary(); renderHint(); loadJobs();
+    $("#url").value=""; dropPreview(); loadJobs();
   } catch(e){ toastErr(e.message, 6000); }
 }
 
@@ -1257,7 +1261,7 @@ $("#btnPSave").onclick = async () => {
     if (editMode === "text") { try { body = JSON.parse($("#p_json").value); } catch(e) { throw new Error("Not valid JSON: " + e.message); } }
     else body = formToProfile();
     const p = await api(`api/profiles/${editing?encodeURIComponent(editing):"new"}`, {method:"PUT", body});
-    toast(`Saved ${p.name}`); closeEditor(); loadProfiles(); if ($("#url").value.trim()) doPreview(true);
+    toast(`Saved ${p.name}`); closeEditor(); loadProfiles(); rereadMeta();
   } catch(e){ toastErr(e.message, 6000); }
 };
 $("#btnPDel").onclick = async () => { if (!editing || !confirm("Delete this profile?")) return; await api(`api/profiles/${encodeURIComponent(editing)}`, {method:"DELETE"}); closeEditor(); loadProfiles(); };
@@ -1380,9 +1384,11 @@ async function loadFooter(){
 }
 
 /* ---------- init ---------- */
-route(); renderHint(); refreshProfiles(); api("api/profiles/default").then(d => defaultProf = d).catch(() => {}); refreshCookies(); loadJobs(); loadFooter(); loadAppLog(true); setInterval(loadFooter, 60000);
+route(); refreshProfiles(); api("api/profiles/default").then(d => defaultProf = d).catch(() => {}); refreshCookies(); loadJobs(); loadFooter(); loadAppLog(true); setInterval(loadFooter, 60000);
 const qp = new URLSearchParams(location.search).get("url");
-if (qp) { $("#url").value = qp; refreshProfiles().then(() => { renderHint(); doPreview(); }); }
+if (qp) $("#url").value = qp;
+try { if (localStorage.getItem("webdl.metadata") === "1") openPanel = "meta"; } catch {}
+applyPanels(); renderHint(); if (metaOn()) refreshProfiles().then(showMeta);
 </script>
 </body>
 </html>
