@@ -10,7 +10,7 @@ A small self-hosted web UI for downloading from the web with gallery-dl and yt-d
   - gallery-dl: overrides are passed as `keywords`, so they appear in the sidecar `.json` and in any `{field}` used by your filename/directory formats.
 - **Cookies from the UI.** Paste or upload a Netscape `cookies.txt` or a JSON export (Cookie-Editor style, converted automatically). All saved cookie files are used automatically.
 - **Engine versions from the UI.** Each engine lives in its own virtualenv under `/config/venvs`. Update to latest, pin any PyPI version, or install nightly/master. No container rebuild needed.
-- Queue with live progress, cancel and retry, and a timestamped activity log (kept in `/config/logs`) like gallery-dl-server's.
+- One log with two views: Simple lists each download on one line with live progress, cancel and retry; Full is a timestamped activity log (kept in `/config/logs`) like gallery-dl-server's.
 
 ## Install
 

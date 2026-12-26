@@ -165,7 +165,8 @@ ul.plain{margin:6px 0 0;padding-left:18px;font-size:14px}
 .items{width:100%;border-collapse:collapse;font-size:14px}
 .items td{padding:5px 6px;border-bottom:1px solid var(--line);vertical-align:top;word-break:break-all}
 
-/* queue */
+/* log, simple view: one line per download */
+#jobs{margin-top:6px}
 .job{border-bottom:1px solid var(--line)}
 .job:last-child{border:0}
 .jline{position:relative;display:flex;align-items:center;white-space:nowrap}
@@ -201,6 +202,7 @@ ul.plain{margin:6px 0 0;padding-left:18px;font-size:14px}
 .eng:last-child{border:0}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
 .seg button{background:none;border:0;color:var(--muted);font:inherit;font-size:14px;padding:4px 12px;cursor:pointer}
+.seg .dot{color:var(--err)}
 .seg button.on{background:rgba(255,255,255,.15);color:#fff}
 </style>
 </head>
@@ -250,17 +252,13 @@ ul.plain{margin:6px 0 0;padding-left:18px;font-size:14px}
         <div id="metabody"></div>
       </div>
       <div class="panel" id="logpanel" hidden>
-        <div class="row between"><b>Log</b>
-          <div class="row">
-            <label class="muted" style="font-size:14px;cursor:pointer" title="Extra detail from gallery-dl / yt-dlp for the next preview and downloads"><input type="checkbox" id="debug"> Verbose</label>
-          </div>
+        <div class="row between">
+          <div class="seg" role="group" aria-label="Log view"><button type="button" data-log="simple">Simple</button><button type="button" data-log="full">Full</button></div>
+          <button class="btn sm" id="btnClear">Clear finished</button>
+          <label class="muted" id="verboseBox" style="font-size:14px;cursor:pointer" title="Extra detail from gallery-dl / yt-dlp for the next preview and downloads"><input type="checkbox" id="debug"> Verbose</label>
         </div>
-        <pre id="applog"></pre>
-      </div>
-
-      <div class="panel" id="queue" hidden>
-        <div class="row between"><b>Queue</b><button class="btn sm" id="btnClear">Clear finished</button></div>
         <div id="jobs"></div>
+        <pre id="applog"></pre>
       </div>
     </div>
   </div>
@@ -428,8 +426,8 @@ function toast(msg, ms){ return notify("info", "", esc(msg), ms || 3500); }
 function toastErr(msg, ms){ return notify("err", "Error", esc(msg), ms); }
 $("#toasts").addEventListener("click", e => {
   const a = e.target.closest("[data-open]"); if (!a) return;
-  e.preventDefault(); if (onSettings()) closeSettings(); openPanel = a.dataset.open; if (openPanel === "queue") loadJobs(); if (openPanel === "log") loadAppLog(true);
-  applyPanels(); renderHint();
+  e.preventDefault(); if (onSettings()) closeSettings(); openPanel = "log"; logView = "simple"; openJob = a.dataset.open || null;
+  showLog();
   const t = a.closest(".tst"); if (t && t._close) t._close();
   $("#hint").scrollIntoView({block: "nearest"});
 });
@@ -448,7 +446,8 @@ const siteOf = h => (!h || /^[\d.]+$/.test(h) || h.includes(":") || h.split(".")
 let profiles = [], cookies = [];
 let preview = null, previewErr = null, previewing = false, original = {}, overrides = {};
 let pvTimer = null, pvSeq = 0, pvStale = false, activeJobs = 0;
-let openPanel = null, defaultProf = null;  // one of: opts, queue, log, meta, prof
+let openPanel = null, defaultProf = null;  // one of: opts, log, meta, prof
+let logView = "simple";  // simple: one line per download, full: the activity log
 
 /* ---------- settings sheet ---------- */
 const BASE = location.pathname.replace(/settings\/?$/, "").replace(/[^/]*$/, "");
@@ -524,28 +523,45 @@ function renderHint(){
   const parts = [];
   const t = (k, label) => `<button class="tbtn ${openPanel===k?"on":""}" type="button" data-act="${k}">${label}</button>`;
   parts.push(t("opts", "Options"));
-  parts.push(t("queue", `Queue${activeJobs?` (${activeJobs})`:""}`));
-  parts.push(t("log", logErrors ? `Log <span class="dot">●</span>` : "Log"));
+  parts.push(t("log", `Log${activeJobs?` (${activeJobs})`:""}${logErrors?` <span class="dot">●</span>`:""}`));
   parts.push(t("meta", "Metadata"));
   $("#hint").innerHTML = parts.join("");
 }
 function applyPanels(){
   $("#opts").hidden = openPanel !== "opts";
-  $("#queue").hidden = openPanel !== "queue";
   $("#logpanel").hidden = openPanel !== "log";
+  const full = logView === "full";
+  $("#jobs").hidden = $("#btnClear").hidden = full;
+  $("#applog").hidden = $("#verboseBox").hidden = !full;
+  document.querySelectorAll("[data-log]").forEach(b => {
+    const on = b.dataset.log === logView; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on);
+    if (b.dataset.log === "full") b.innerHTML = `Full${fullErrors ? ` <span class="dot" title="New errors">●</span>` : ""}`;
+  });
   $("#metapanel").hidden = openPanel !== "meta";
 }
 $("#hint").addEventListener("click", e => {
   const a = e.target.closest("[data-act]"); if (!a) return;
   openPanel = openPanel === a.dataset.act ? null : a.dataset.act;
-  if (openPanel === "queue") loadJobs();
   try { localStorage.setItem("webdl.metadata", metaOn() ? "1" : "0"); } catch {}
   if (metaOn()) showMeta();
-  if (openPanel === "log") { logErrors = false; $("#applog")._first = true; loadAppLog(); }
+  if (openPanel === "log") showLog();
+  else { applyPanels(); renderHint(); }
+});
+const fullLogOn = () => openPanel === "log" && logView === "full";
+function showLog(){
+  logErrors = false; if (logView === "full") fullErrors = false;
   applyPanels(); renderHint();
+  if (logView === "full") { $("#applog")._first = true; logDirty = true; loadAppLog(); }
+  else loadJobs();
+}
+$("#logpanel").addEventListener("click", e => {
+  const b = e.target.closest("[data-log]"); if (!b || b.dataset.log === logView) return;
+  logView = b.dataset.log;
+  try { localStorage.setItem("webdl.logview", logView); } catch {}
+  showLog();
 });
 /* activity log (like gallery-dl-server) */
-let logSeq = 0, logLines = [], logErrors = false;
+let logSeq = 0, logLines = [], logErrors = false, fullErrors = false;
 async function loadAppLog(reset){
   if (reset) { logSeq = 0; logLines = []; }
   let r; try { r = await api(`api/log?after=${logSeq}`); } catch { return; }
@@ -553,9 +569,9 @@ async function loadAppLog(reset){
   let changed = !!reset;
   if (r.lines.length) {
     logLines = logLines.concat(r.lines).slice(-3000); logSeq = r.seq; changed = true;
-    if (openPanel !== "log" && r.lines.some(l => l.level === "error") && !reset) { logErrors = true; renderHint(); }
+    if (!fullLogOn() && r.lines.some(l => l.level === "error") && !reset) { fullErrors = true; if (openPanel !== "log") logErrors = true; applyPanels(); renderHint(); }
   }
-  if (openPanel === "log" && (changed || logDirty)) renderLog();
+  if (fullLogOn() && (changed || logDirty)) renderLog();
   else if (changed) logDirty = true;
 }
 let logDirty = true;
@@ -599,7 +615,7 @@ $("#applog").addEventListener("click", async () => {
     ok ? (all ? `${picked.length} lines` : `Newest ${picked.length} of ${logLines.length} lines`) : "Long-press the log and use Copy instead", 2500);
 });
 setInterval(() => loadAppLog(), 3000);
-document.addEventListener("selectionchange", () => { if (logDirty && openPanel === "log" && !logSelected()) setTimeout(() => { if (!logSelected()) renderLog(); }, 400); });
+document.addEventListener("selectionchange", () => { if (logDirty && fullLogOn() && !logSelected()) setTimeout(() => { if (!logSelected()) renderLog(); }, 400); });
 
 function showMeta(){
   if ($("#url").value.trim() && (pvStale || (!preview && !previewing))) doPreview(!!preview); else renderMeta();
@@ -1073,7 +1089,7 @@ async function go(){
   if (body.engine==="auto" && preview) body.engine = preview.engine;
   try {
     const j = await api("api/jobs", {method:"POST", body});
-    notify("ok", "Success!", `Added <a href="#" data-open="queue">one item</a> to the download queue.`, 8000, "job-" + j.id);
+    notify("ok", "Success!", `Added <a href="#" data-open="">one item</a> to the download queue.`, 8000, "job-" + j.id);
     seenJobs[j.id] = j.status;
     $("#url").value=""; dropPreview(); loadJobs();
   } catch(e){ toastErr(e.message, 6000); }
@@ -1131,7 +1147,7 @@ function renderTpl(tpl, meta, engine){
   return {text: s, missing};
 }
 
-/* ---------- queue ---------- */
+/* ---------- downloads (the simple log) ---------- */
 let openJob = null, seenJobs = null;
 const shortUrl = u => { try { const x = new URL(u); return x.hostname.replace(/^www\./,"") + (x.pathname.length > 28 ? x.pathname.slice(0, 28) + "…" : x.pathname); } catch { return u; } };
 async function loadJobs(){
@@ -1141,14 +1157,14 @@ async function loadJobs(){
       const was = seenJobs[j.id];
       if (was && was !== j.status && (was === "queued" || was === "running")) {
         if (j.status === "done") notify("ok", "Download finished", `${esc(shortUrl(j.url))}${j.files ? ` · ${j.files} file${j.files>1?"s":""}` : ""}`, 5000, "job-" + j.id);
-        else if (j.status === "error") notify("err", "Download failed", `${esc(shortUrl(j.url))} · <a href="#" data-open="log">see log</a>`, 8000, "job-" + j.id);
+        else if (j.status === "error") notify("err", "Download failed", `${esc(shortUrl(j.url))} · <a href="#" data-open="${esc(j.id)}">see log</a>`, 8000, "job-" + j.id);
       }
     }
   }
   seenJobs = Object.fromEntries(jobs.map(j => [j.id, j.status]));
   const active = jobs.filter(j => j.status==="queued"||j.status==="running").length;
   if (active !== activeJobs) { activeJobs = active; renderHint(); }
-  if (openPanel !== "queue") return;
+  if (openPanel !== "log" || logView !== "simple") return;
   renderJobs(jobs);
 }
 // One line per download: name, state, and one button. Tapping the line opens its details and log below it.
@@ -1443,6 +1459,7 @@ async function loadFooter(){
 route(); refreshProfiles(); api("api/profiles/default").then(d => defaultProf = d).catch(() => {}); refreshCookies(); loadJobs(); loadFooter(); loadAppLog(true); setInterval(loadFooter, 60000);
 const qp = new URLSearchParams(location.search).get("url");
 if (qp) $("#url").value = qp;
+try { if (localStorage.getItem("webdl.logview") === "full") logView = "full"; } catch {}
 try { if (localStorage.getItem("webdl.metadata") === "1") openPanel = "meta"; } catch {}
 applyPanels(); renderHint(); if (metaOn()) refreshProfiles().then(showMeta);
 </script>
