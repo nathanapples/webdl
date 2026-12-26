@@ -1,4 +1,4 @@
-# webui-dl
+# webdl
 
 A small self-hosted web UI for downloading from the web with gallery-dl and yt-dlp, in the spirit of gallery-dl-server, with:
 
@@ -16,15 +16,15 @@ Create a `docker-compose.yml` anywhere you like with just this:
 
 ```yaml
 services:
-  webui-dl:
-    image: ghcr.io/nathanapples/webui-dl:latest
-    container_name: webui-dl
+  webdl:
+    image: ghcr.io/nathanapples/webdl:latest
+    container_name: webdl
     environment:
       - PUID=1000
       - PGID=1000
       - TZ=America/Denver
     volumes:
-      - /apps/webui-dl:/config
+      - /apps/webdl:/config
       - /path/to/downloads:/downloads
     ports:
       - 7341:7341
@@ -46,9 +46,19 @@ Everything the app keeps (engines, cookies, settings, job history) lives in the 
 
 To update the app: `docker compose pull && docker compose up -d`. gallery-dl and yt-dlp are updated from the Engines tab, no image update needed.
 
+### Moving from webui-dl
+
+This app used to be called webui-dl, and `ghcr.io/nathanapples/webui-dl` no longer gets updates. To move:
+
+1. Run `docker compose down`.
+2. In your compose file, change the image to `ghcr.io/nathanapples/webdl:latest`, and the service and container name to `webdl` if you like. **Leave your volume lines as they are**, so your existing config folder is still used.
+3. Run `docker compose up -d`.
+
+Settings, cookies, profiles, engines and job history carry over.
+
 ## Development
 
-The GitHub Action in `.github/workflows/docker.yml` builds and publishes `ghcr.io/nathanapples/webui-dl` (amd64 and arm64) on every push to `main`.
+The GitHub Action in `.github/workflows/docker.yml` builds and publishes `ghcr.io/nathanapples/webdl` (amd64 and arm64) on every push to `main`.
 
 Run without Docker:
 

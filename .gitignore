@@ -5,6 +5,7 @@ downloads/
 .env
 
 # personal data, never commit
+webdl-profiles*.json
 webui-dl-profiles*.json
 profiles.json
 gallery-dl.conf

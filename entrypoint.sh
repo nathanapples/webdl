@@ -18,7 +18,7 @@ fi
 mkdir -p "$CONFIG_DIR" "$DOWNLOAD_DIR"
 
 if [ "$(id -u)" = "0" ]; then
-    echo "webui-dl: running as uid=$PUID gid=$PGID, TZ=${TZ:-UTC}"
+    echo "webdl: running as uid=$PUID gid=$PGID, TZ=${TZ:-UTC}"
     # Fix ownership inside the config folder only (never touches your downloads).
     find "$CONFIG_DIR" \( ! -user "$PUID" -o ! -group "$PGID" \) -exec chown -h "$PUID:$PGID" {} + 2>/dev/null || true
     # Make the top of the downloads folder writable if it is a fresh, root-owned mount.

@@ -1,4 +1,4 @@
-"""webui-dl: a small web UI around gallery-dl and yt-dlp, in the spirit of gallery-dl-server.
+"""webdl: a small web UI around gallery-dl and yt-dlp, in the spirit of gallery-dl-server.
 
   * preview the metadata (and final save path) a link will produce before downloading
   * override / add metadata fields per download
@@ -54,10 +54,20 @@ JOBS_FILE = CONFIG / "jobs.json"
 PROFILES_FILE = CONFIG / "profiles.json"
 GDL_CONF = CONFIG / "gallery-dl.conf"
 LOG_DIR = CONFIG / "logs"
-LOG_FILE = LOG_DIR / "webui-dl.log"
+LOG_FILE = LOG_DIR / "webdl.log"
 
 for d in (CONFIG, DOWNLOADS, VENVS, COOKIES, RUN_DIR, LOG_DIR):
     d.mkdir(parents=True, exist_ok=True)
+
+# The app used to be called webui-dl: carry its activity log over to the new name.
+for suffix in ("", ".1"):
+    old_log = LOG_DIR / f"webui-dl.log{suffix}"
+    new_log = LOG_DIR / f"{LOG_FILE.name}{suffix}"
+    try:
+        if old_log.exists() and not new_log.exists():
+            old_log.rename(new_log)
+    except OSError:
+        pass
 
 ENGINES = {
     "gallery-dl": {
@@ -87,7 +97,7 @@ TAG_FIELDS = ("title", "artist", "album", "album_artist", "genre", "comment", "d
 MEDIA_EXT = ("mp4", "m4v", "mov", "mkv", "webm", "mp3", "m4a", "aac", "ogg", "opus", "flac", "wav")
 NAME_RE = r"[A-Za-z0-9._-]{1,64}"
 
-app = FastAPI(title="webui-dl")
+app = FastAPI(title="webdl")
 
 
 # --------------------------------------------------------------------------- auth
@@ -103,7 +113,7 @@ async def basic_auth(request: Request, call_next):
             except Exception:
                 ok = False
         if not ok:
-            return Response(status_code=401, headers={"WWW-Authenticate": 'Basic realm="webui-dl"'})
+            return Response(status_code=401, headers={"WWW-Authenticate": 'Basic realm="webdl"'})
     return await call_next(request)
 
 
@@ -286,7 +296,8 @@ def link_engines():
     gdl_sp = glob.glob(str(VENVS / "gallery-dl" / "lib" / "python*" / "site-packages"))
     if ytdlp_sp and gdl_sp:
         try:
-            (Path(gdl_sp[0]) / "webui_dl_ytdlp.pth").write_text(ytdlp_sp[0] + "\n")
+            (Path(gdl_sp[0]) / "webdl_ytdlp.pth").write_text(ytdlp_sp[0] + "\n")
+            (Path(gdl_sp[0]) / "webui_dl_ytdlp.pth").unlink(missing_ok=True)  # name used before the rename
         except OSError:
             pass
 
@@ -365,7 +376,7 @@ async def refresh_latest(tool):
 @app.on_event("startup")
 async def startup():
     load_log()
-    applog(f"webui-dl v{APP_VERSION}{' (' + GIT_SHA + ')' if GIT_SHA else ''} started")
+    applog(f"webdl v{APP_VERSION}{' (' + GIT_SHA + ')' if GIT_SHA else ''} started")
     load_jobs()
     link_engines()
     for tool in ENGINES:
@@ -720,7 +731,7 @@ async def export_profiles():
         except Exception:
             pass
     return Response(json.dumps(data, indent=2), media_type="application/json",
-                    headers={"Content-Disposition": 'attachment; filename="webui-dl-profiles.json"'})
+                    headers={"Content-Disposition": 'attachment; filename="webdl-profiles.json"'})
 
 
 class ImportReq(BaseModel):
