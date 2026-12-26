@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#4a0657">
 <title>webdl</title>
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="icons/manifest.json" crossorigin="use-credentials">
 <style>
 :root{
   --bg:#4a0657;--bg2:#3a0445;--sheet:#3d0548;--ink:#fff;--muted:rgba(255,255,255,.72);--line:rgba(255,255,255,.22);
@@ -35,6 +39,7 @@ body.home{height:100vh;height:100dvh;overflow:hidden}
 #logpanel:not([hidden]){display:flex;flex-direction:column;height:calc(100% - 16px);box-sizing:border-box}
 #logpanel #applog{flex:1 1 auto;min-height:80px;max-height:none}
 h1{font-weight:300;font-size:clamp(46px,11vw,84px);line-height:1;margin:0 0 28px;text-align:center;letter-spacing:-.01em}
+h1 .logo{display:block;width:clamp(230px,62vw,400px);height:auto;margin:0 auto}
 footer{flex:0 0 auto;text-align:center;font-size:13px;color:var(--muted);padding:10px 16px;padding-bottom:max(10px,env(safe-area-inset-bottom))}
 footer a{color:var(--muted)}
 
@@ -197,7 +202,7 @@ ul.plain{margin:6px 0 0;padding-left:18px;font-size:14px}
 <body>
 <nav class="nav">
   <a href="./" id="navHome" class="brand" aria-label="webdl home">
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>
+    <svg width="22" height="22" viewBox="56 56 400 400" aria-hidden="true"><rect x="128" y="64" width="256" height="96" rx="32" fill="#cbb8d0"/><rect x="64" y="128" width="384" height="320" rx="56" fill="#f0b400"/><path d="M184 228H328L256 356Z" fill="#4a0657" stroke="#4a0657" stroke-width="36" stroke-linejoin="round"/></svg>
     webdl
   </a>
   <button type="button" id="navBack" hidden>
@@ -211,7 +216,7 @@ ul.plain{margin:6px 0 0;padding-left:18px;font-size:14px}
 </nav>
 
 <div id="home">
-  <div class="above"><h1>webdl</h1></div>
+  <div class="above"><h1><svg class="logo" viewBox="0 0 1210 330" role="img" aria-label="webdl"><g transform="translate(-88 -88)"><rect x="164" y="88" width="184" height="80" rx="22" fill="#9276a0"/><rect x="126" y="124" width="260" height="90" rx="28" fill="#cbb8d0"/><rect x="88" y="168" width="336" height="250" rx="44" fill="#f0b400"/><path d="M206 246H306L256 340Z" fill="#4a0657" stroke="#4a0657" stroke-width="28" stroke-linejoin="round"/></g><path d="M456.1 322 401.8 177.1H441.4L476.8 282.4L464.8 282.7L501.1 177.1H529.6L565.9 282.7L553.9 282.4L589.3 177.1H628.9L574.9 322H546.4L509.8 221.8H520.9L484.3 322ZM717.4 325Q694.6 325 676.9 315.2Q659.2 305.5 648.9 288.4Q638.5 271.3 638.5 249.4Q638.5 227.8 648.5 210.9Q658.6 193.9 676 183.9Q693.4 173.8 714.7 173.8Q735.7 173.8 751.8 183.2Q767.8 192.7 777 209.1Q786.1 225.4 786.1 246.1Q786.1 250 785.7 254.1Q785.2 258.1 784 263.2L662.2 263.5V234.1L765.7 233.8L749.8 246.1Q749.2 233.2 745.2 224.5Q741.1 215.8 733.5 211.2Q725.8 206.5 714.7 206.5Q703 206.5 694.3 211.8Q685.6 217 681 226.4Q676.3 235.9 676.3 248.8Q676.3 262 681.2 271.8Q686.2 281.5 695.5 286.8Q704.8 292 717.1 292Q728.2 292 737.2 288.2Q746.2 284.5 752.8 277L775.9 300.1Q765.4 312.4 750.2 318.7Q735.1 325 717.4 325ZM890.8 325Q875.2 325 862.6 318.4Q850 311.8 842.5 300.4Q835 289 834.4 274.9V223.3Q835 209.2 842.6 197.9Q850.3 186.7 862.9 180.4Q875.5 174.1 890.8 174.1Q910.9 174.1 926.8 184Q942.7 193.9 951.9 211Q961 228.1 961 249.7Q961 271 951.9 288.1Q942.7 305.2 926.8 315.1Q910.9 325 890.8 325ZM810.4 322V105.1H849.7V212.8L843.1 247.6L849.4 283V322ZM884.2 288.7Q895 288.7 903.2 283.8Q911.5 278.8 916.1 270Q920.8 261.1 920.8 249.4Q920.8 238 916.1 229.2Q911.5 220.3 903.1 215.4Q894.7 210.4 883.9 210.4Q873.1 210.4 864.9 215.4Q856.6 220.3 852 229.2Q847.3 238 847.3 249.4Q847.3 261.1 852 270Q856.6 278.8 865 283.8Q873.4 288.7 884.2 288.7Z" fill="#fff"/><path d="M1048 325Q1027.9 325 1012 315.1Q996.1 305.2 987 288.1Q977.8 271 977.8 249.7Q977.8 228.1 987 211Q996.1 193.9 1011.8 184Q1027.6 174.1 1048 174.1Q1063.6 174.1 1076 180.4Q1088.5 186.7 1096.2 197.9Q1103.8 209.2 1104.4 223.3V274.9Q1103.8 289 1096.3 300.4Q1088.8 311.8 1076.2 318.4Q1063.6 325 1048 325ZM1054.6 288.7Q1065.7 288.7 1074 283.8Q1082.2 278.8 1086.8 270Q1091.5 261.1 1091.5 249.4Q1091.5 238 1086.8 229.2Q1082.2 220.3 1074 215.4Q1065.7 210.4 1054.9 210.4Q1043.8 210.4 1035.5 215.5Q1027.3 220.6 1022.6 229.3Q1018 238 1018 249.4Q1018 261.1 1022.6 270Q1027.3 278.8 1035.7 283.8Q1044.1 288.7 1054.6 288.7ZM1128.4 322H1089.4V283L1095.7 247.6L1089.1 212.8V105.1H1128.4ZM1163.2 322V105.1H1202.5V322Z" fill="#f0b400"/></svg></h1></div>
 
   <form class="ig" id="mainform" autocomplete="off">
     <input id="url" type="url" inputmode="url" placeholder="URL" aria-label="URL" enterkeyhint="go">

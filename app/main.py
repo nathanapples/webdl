@@ -28,6 +28,7 @@ from fastapi import FastAPI, Form, HTTPException, Request
 
 from . import nfo as nfo_mod
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, Response
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 CONFIG = Path(os.environ.get("CONFIG_DIR", "/config"))
@@ -1680,3 +1681,11 @@ async def quick_queue(url: str = Form(...), engine: str = Form("auto")):
 @app.get("/")
 async def index():
     return FileResponse(APP_DIR / "static" / "index.html")
+
+
+@app.get("/favicon.ico", include_in_schema=False)
+async def favicon():
+    return FileResponse(APP_DIR / "static" / "icons" / "favicon.ico")
+
+
+app.mount("/icons", StaticFiles(directory=APP_DIR / "static" / "icons"), name="icons")
