@@ -47,6 +47,7 @@ RUNNER_YTDLP = APP_DIR / "runner_ytdlp.py"
 PROBE = APP_DIR / "probe.py"
 RUNNER_GDL = APP_DIR / "runner_gdl.py"
 TAGGER = APP_DIR / "gdl_tagger.py"
+RUNNER_RENDER = APP_DIR / "runner_render.py"
 VENVS = CONFIG / "venvs"
 COOKIES = CONFIG / "cookies"
 RUN_DIR = CONFIG / "run"
@@ -962,6 +963,7 @@ class DLReq(BaseModel):
     cookie: str = ""            # "-" = send no cookies; otherwise all saved cookie files are used
     profile: str = "auto"       # auto = detect from link, "-" = none, or a profile id
     overrides: dict = {}
+    tag_edits: dict = {}        # file tags typed in by hand for this download: {tag: text}
     extra_args: str = ""
     debug: bool = False         # verbose engine log in previews
     nfo: bool = True            # write a .nfo next to each downloaded video
@@ -1052,6 +1054,7 @@ def resolve(req: DLReq) -> dict:
         "auto_profile": req.profile == "auto" and bool(prof),
         "templates": {**(base.get("metadata") or {}), **(prof.get("metadata") or {})},
         "overrides": check_fields(req.overrides),
+        "tag_edits": {k: str(v) for k, v in check_fields(req.tag_edits, "tag").items()},
         "embed_tags": {**(base.get("embed_tags") or {}), **(prof.get("embed_tags") or {})},
         "gdl_fragment": deep_merge(base.get("gallery_dl") or {}, prof.get("gallery_dl") or {}),
         "naming_base": dict(base.get("naming") or {}),
@@ -1086,6 +1089,11 @@ def gdl_tags(ctx: dict) -> dict:
     return tags
 
 
+def edited_tags(ctx: dict) -> dict:
+    """The profile's tags with the ones typed in by hand on top, as literal text."""
+    return {**gdl_tags(ctx), **{k: esc_fmt(v.lstrip("\f")) for k, v in ctx["tag_edits"].items()}}
+
+
 def gdl_argv(ctx: dict, mode: str, run_id: str) -> tuple[list[str], list[Path], dict]:
     argv, temp, env = ["-d", str(DOWNLOADS)], [], {}
     if GDL_CONF.exists():
@@ -1099,7 +1107,7 @@ def gdl_argv(ctx: dict, mode: str, run_id: str) -> tuple[list[str], list[Path], 
         ext = frag.setdefault("extractor", {})
         ext["directory"], ext["filename"] = gdl_naming(ctx["naming_base"]["gallery-dl"])
     keywords = {**ctx["templates"], **{k: esc_fmt(v) for k, v in ctx["overrides"].items()}}
-    tags = gdl_tags(ctx)
+    tags = edited_tags(ctx)
     write_nfo = ctx.get("nfo") and mode == "download"
     if ctx.get("debug"):
         argv.append("-v")
@@ -1212,6 +1220,7 @@ def ytdlp_spec(ctx: dict, mode: str, run_id: str) -> tuple[dict, list[Path]]:
             "overrides": ctx["overrides"], "limit": ctx["settings"].get("preview_limit", 50),
             "verbose": ctx.get("debug", False), "embed": ytdlp_embeds(ctx),
             "embed_tags": gdl_tags(ctx) if ytdlp_embeds(ctx) else {},
+            "tag_edits": ctx["tag_edits"] if ytdlp_embeds(ctx) else {},
             "write_nfo": (ctx["settings"].get("nfo_artist_as", "performer")
                           if mode == "download" and ctx.get("nfo") else "")}
     return spec, temp
@@ -1440,11 +1449,29 @@ async def preview(req: DLReq):
                         status_code=422)
 
 
+class RenderReq(BaseModel):
+    meta: dict = {}
+    tags: dict = {}
+    metadata: dict = {}
+
+
+@app.post("/api/render")
+async def render_templates(req: RenderReq):
+    """What gallery-dl templates and formulas produce for metadata the UI already has."""
+    if not engine_ready("gallery-dl"):
+        raise HTTPException(409, "gallery-dl is not installed yet")
+    rc, out, err = await run([venv_python("gallery-dl"), RUNNER_RENDER], 20, stdin=req.model_dump_json().encode())
+    try:
+        return json.loads(out.splitlines()[-1])
+    except (IndexError, json.JSONDecodeError):
+        raise HTTPException(500, (err.strip().splitlines() or [f"exit {rc}"])[-1])
+
+
 # --------------------------------------------------------------------------- jobs
 JOBS: dict[str, dict] = {}
 PROCS: dict[str, asyncio.subprocess.Process] = {}
 SEM = asyncio.Semaphore(MAX_CONCURRENT)
-REQ_KEYS = ("url", "engine", "cookie", "profile", "overrides", "extra_args", "debug", "nfo")
+REQ_KEYS = ("url", "engine", "cookie", "profile", "overrides", "tag_edits", "extra_args", "debug", "nfo")
 
 
 def save_jobs():

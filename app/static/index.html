@@ -100,38 +100,52 @@ pre{font:12px/1.45 var(--mono);background:rgba(0,0,0,.28);border:1px solid var(-
 #opts:not([hidden]){display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 #opts > *{flex:1 1 180px}
 
-/* site, item count and artist, at the top of the Metadata panel */
-#summary{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
-#summary:empty{display:none}
+/* metadata panel: one row per tag that goes into the file */
+.mtop{display:flex;align-items:center;gap:10px}
+.mtop select{width:auto;min-width:0;max-width:220px;padding:4px 8px;font-size:14px}
+#summary{flex:1;min-width:0;color:var(--muted);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mtop .btn,.save .btn{flex:none}
+.save{margin-top:12px;background:rgba(0,0,0,.28);border-radius:6px;padding:8px 8px 8px 10px;display:flex;gap:10px;align-items:center}
+.save > div{flex:1;min-width:0;word-break:break-word}
+.nfo{display:flex;align-items:center;gap:8px;font-size:15px;margin-top:8px;cursor:pointer;width:fit-content}
+.nfo input{width:18px;height:18px;margin:0}
+.tlhead{margin:16px 0 4px;font-size:14px;color:var(--muted)}
+.tl{border-top:1px solid var(--line)}
+.tl .ti{border-bottom:1px solid var(--line)}
+.tline{display:grid;grid-template-columns:110px minmax(0,1fr) 14px;gap:0 12px;align-items:center;width:100%;padding:7px 0;background:none;border:0;color:inherit;font:inherit;font-size:15px;text-align:left;cursor:pointer}
+.tline .t{grid-row:1/3;color:var(--muted);word-break:break-all}
+.tline .v,.tline .s{grid-column:2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tline .s{font-size:13px;color:var(--muted)}
+.tline .chev{grid-column:3;grid-row:1/3}
+.ti.open .t{color:var(--accent)}
+.ti.open .v{white-space:pre-wrap;word-break:break-word;max-height:240px;overflow:auto}
+.ti.edited .s{color:var(--accent)}
+.chev{flex:none;width:9px;height:9px;border:solid var(--muted);border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
+[aria-expanded=true] > .chev{transform:translateY(2px) rotate(225deg)}
+.ted{padding:2px 0 12px 122px;display:flex;flex-direction:column;gap:10px}
+.ted p{margin:0}
+.ted .from{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted)}
+.ted .from select{width:auto;min-width:0;max-width:260px;padding:5px 8px;font-size:14px}
+.tempty{font-size:14px;color:var(--muted);margin:10px 0 0}
+.tempty button{background:none;border:0;padding:2px 0;font:inherit;color:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.mhead{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;color:inherit;font:inherit;font-size:15px;text-align:left;padding:10px 0;cursor:pointer}
+.mhead > span:first-child:not(.chev){flex:1}
+#moreBody > div{border-top:1px solid var(--line)}
+#moreBody .in{padding-bottom:12px}
+@media (max-width:640px){
+  .tline{grid-template-columns:92px minmax(0,1fr) 14px}
+  .ted{padding-left:0}
+}
 
 /* metadata editor */
-.mrow{display:grid;grid-template-columns:190px 1fr 64px;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
-.mrow .k{font:13px var(--mono);color:var(--muted);word-break:break-all}
-.mrow.ov .k{color:var(--accent);font-weight:600}
-.mrow.ov input,.mrow.ov textarea{background:var(--ov)}
-.mrow.ro{grid-template-columns:190px 1fr 0;padding:8px 0}
-.mrow.ro .v{word-break:break-word}
-.mrow.ov .v{color:var(--accent)}
-.mrow.ov input,.mrow.ov textarea{color:var(--field-ink)}
-.sect{margin-top:16px}
-.sect > .l{margin-top:0}
-.kv{display:grid;grid-template-columns:150px 1fr;gap:4px 12px;font-size:14px}
-.kv .k{font:13px var(--mono);color:var(--muted);word-break:break-all}
-.kv .v{word-break:break-word}
-.path{font:13px var(--mono);background:rgba(0,0,0,.28);border-radius:6px;padding:8px 10px;word-break:break-all}
-.path .dir{color:var(--muted)}
-ul.plain{margin:6px 0 0;padding-left:18px;font-size:14px}
-@media (max-width:640px){.kv{grid-template-columns:1fr}.kv .v{margin-bottom:6px}}
+#metabody .dir{color:var(--muted)}
+ul.plain{margin:0;padding-left:18px;font-size:14px}
 .exrow{display:grid;grid-template-columns:150px 1fr;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
 .exrow .k{font:13px var(--mono);color:var(--muted)}
 .exrow .miss{color:var(--err)}
 .chip{background:rgba(255,255,255,.08);border:1px solid var(--line);color:#fff;border-radius:99px;padding:3px 10px;font:12px var(--mono);cursor:pointer}
 .chip:hover{background:rgba(255,255,255,.18)}
-@media (max-width:640px){.exrow{grid-template-columns:1fr}.mrow.ro{grid-template-columns:1fr;gap:2px}}
-@media (max-width:640px){
-  .mrow{grid-template-columns:1fr auto;gap:4px 8px}
-  .mrow .v{grid-column:1/-1;grid-row:2}
-}
+@media (max-width:640px){.exrow{grid-template-columns:1fr}}
 .ttable{margin-top:8px}
 .trow{display:grid;grid-template-columns:minmax(130px,200px) 1fr 170px;gap:10px;align-items:start;padding:8px 0;border-bottom:1px solid var(--line)}
 .trow.th{font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);padding:4px 0}
@@ -244,12 +258,8 @@ ul.plain{margin:6px 0 0;padding-left:18px;font-size:14px}
       </div>
 
       <div class="panel" id="metapanel" hidden>
-        <div class="row between">
-          <div class="row" style="gap:10px"><b>Profile</b><select class="f" id="profile" aria-label="Profile" style="width:auto;max-width:200px;padding:4px 8px;font-size:14px"><option value="auto">Auto-detect</option></select></div>
-          <div class="row" id="profbtns"></div>
-        </div>
+        <div class="mtop"><b>Profile</b><select class="f" id="profile" aria-label="Profile"><option value="auto">Auto-detect</option></select><span id="summary"></span><span id="profbtns"></span></div>
         <p class="help" id="profinfo"></p>
-        <div id="summary"></div>
         <div id="metabody"></div>
       </div>
       <div class="panel" id="logpanel" hidden>
@@ -313,10 +323,10 @@ ul.plain{margin:6px 0 0;padding-left:18px;font-size:14px}
           <p class="help">Sites match the domain and its subdomains. Use <span class="mono">re:</span> for a regex on the whole link.</p>
           <label class="l">Metadata</label>
           <textarea class="f" id="p_metadata" rows="4" placeholder="album = My collection&#10;title = {title|description}"></textarea>
-          <p class="help">One per line: <span class="mono">field = value</span>. <span class="mono">{field}</span> pulls from the link's metadata, <span class="mono">{a|b}</span> uses the first that exists.</p>
+          <p class="help">One per line: <span class="mono">field = value</span>. <span class="mono">{field}</span> pulls from the link's metadata, <span class="mono">{a|b}</span> uses the first that exists. Lines starting with <span class="mono">\fF</span> or <span class="mono">\fE</span> are gallery-dl formulas.</p>
           <label class="l">Info fields</label>
           <input class="f mono" id="p_fields" placeholder="title, uploader, date">
-          <p class="help">Which fields the Metadata panel lists, in order. User field is who posted it (shown as "Posted by" and in the user bubble). Leave empty to use the Default profile's.</p>
+          <p class="help">Which fields come first under <b>Metadata › More › All fields</b>, in order. User field is who posted it, listed right after them. Leave empty to use the Default profile's.</p>
           <label class="l">Write tags into video / audio files</label>
           <textarea class="f" id="p_embed" rows="6" placeholder="artist = {uploader|author}&#10;title = {title}"></textarea>
           <p class="help" id="p_embed_help">One per line: <span class="mono">tag = template</span>. Written into each video / audio file gallery-dl downloads; empty values are skipped. yt-dlp writes its own standard tags plus keywords.</p>
@@ -325,7 +335,7 @@ ul.plain{margin:6px 0 0;padding-left:18px;font-size:14px}
             <div><input class="f mono" id="p_name_gdl" placeholder="gallery-dl: e.g. {category}/{author}/{title}"></div>
             <div><input class="f mono" id="p_name_yt" placeholder="yt-dlp: e.g. {uploader}/{title} [{id}]"></div>
           </div>
-          <p class="help">Folders and file name, separated by <span class="mono">/</span>; the extension is added for you. Easier to build from <b>Metadata › Saved to › Edit</b> on the main page. Empty = use the Default profile's naming (or the engine's own).</p>
+          <p class="help">Folders and file name, separated by <span class="mono">/</span>; the extension is added for you. Easier to build on the main page: open <b>Metadata</b> and press <b>Edit</b> next to the file name. Empty = use the Default profile's naming (or the engine's own).</p>
           <label class="l">gallery-dl options (JSON, same format as gallery-dl.conf)</label>
           <textarea class="f" id="p_gdl" rows="8" placeholder='{"extractor": {"example": {"directory": ["{category}"]}}}'></textarea>
           <div class="grid2">
@@ -344,7 +354,7 @@ ul.plain{margin:6px 0 0;padding-left:18px;font-size:14px}
           <label class="l">Fields in this link (tap to insert)</label>
           <div class="row" id="pex-fields" style="gap:6px"></div>
           <label class="muted" style="font-size:13px;cursor:pointer;display:inline-block;margin-top:8px"><input type="checkbox" id="pex-all"> include technical fields</label>
-          <p class="help">This is a close approximation. Save the profile and the preview on the main page shows exactly what will be used.</p>
+          <p class="help">Save the profile and the preview on the main page shows exactly what will be used.</p>
         </div>
         <div class="row" style="margin-top:14px">
           <button class="btn solid" id="btnPSave">Save profile</button>
@@ -446,6 +456,7 @@ const siteOf = h => (!h || /^[\d.]+$/.test(h) || h.includes(":") || h.split(".")
 /* ---------- state ---------- */
 let profiles = [], cookies = [];
 let preview = null, previewErr = null, previewing = false, original = {}, overrides = {};
+let tagEdits = {}, sentEdits = "{}";  // tags typed in for this download; the field edits the preview was made with
 let pvTimer = null, pvSeq = 0, pvStale = false, activeJobs = 0;
 let openPanel = null, defaultProf = null;  // one of: opts, log, meta, prof
 let logView = "simple";  // simple: one line per download, full: the activity log
@@ -621,17 +632,17 @@ document.addEventListener("selectionchange", () => { if (logDirty && fullLogOn()
 function showMeta(){
   if ($("#url").value.trim() && (pvStale || (!preview && !previewing))) doPreview(!!preview); else renderMeta();
 }
-function resetEdits(){ overrides = {}; metaItem = 0; metaEdit = false; draft = null; savingAs = false; naming = null; }
+function resetEdits(){ overrides = {}; tagEdits = {}; openTag = null; typing = null; metaItem = 0; metaEdit = false; draft = null; savingAs = false; naming = null; }
 async function doPreview(keep=false){
   const url = $("#url").value.trim(); if (!url) return;
   clearTimeout(pvTimer); pvStale = false;
   if (!keep) resetEdits();
-  const seq = ++pvSeq; previewing = true; previewErr = null;
+  const seq = ++pvSeq, sent = JSON.stringify(overrides); previewing = true; previewErr = null;
   renderMeta();
   try {
-    const res = await api("api/preview", {method:"POST", body:reqBody()});
+    const res = await api("api/preview", {method:"POST", body:{...reqBody(), tag_edits: {}}});
     if (seq !== pvSeq) return;
-    preview = res; if (!keep) original = {...res.common};
+    preview = res; sentEdits = sent; if (!keep) original = {...res.common};
   } catch (e) {
     if (seq !== pvSeq) return;
     preview = null; previewErr = e;
@@ -643,51 +654,38 @@ async function doPreview(keep=false){
 }
 function reqBody(){
   return {url:$("#url").value.trim(), engine:$("#engine").value, profile:$("#profile").value,
-          overrides, extra_args:$("#extra").value, debug:$("#debug").checked, nfo: wantNfo};
+          overrides, tag_edits: tagEdits, extra_args:$("#extra").value, debug:$("#debug").checked, nfo: wantNfo};
 }
 
-/* summary bubbles */
-const USER_KEYS = ["author","uploader","username","user","artist","creator","owner","channel","uploader_id"];
-function posterKeys(r){ const uf = r && r.profile && r.profile.user_field; return uf ? [uf] : USER_KEYS; }
 function asText(v){
   if (v == null || v === "") return "";
   if (Array.isArray(v)) return v.filter(x => x != null && x !== "").map(asText).join(", ");
   if (typeof v === "object") return asText(v.name ?? v.username ?? v.nick ?? v.title ?? "");
   return String(v);
 }
-function pick(m, keys){ for (const k of keys) { const t = asText(m && m[k]); if (t) return t; } return ""; }
-const pill = (label, val, cls="") => `<span class="pill ${cls}" title="${esc(label?label+": "+val:val)}">${label?`<b>${esc(label)}:</b>`:""}<span>${esc(val)}</span></span>`;
-const short = (t, max) => t.length > max ? t.slice(0, max) + "…" : t;
 
 function renderSummary(){
-  const box = $("#summary");
-  if (previewing || !preview) { box.innerHTML = ""; return; }
-  const r = preview, n = r.count, items = r.items || [];
-  const first = items[0] ? (items[0].raw || items[0].meta) : {};
-  const shared = {...original, ...overrides};
-  const ukeys = posterKeys(r), user = pick(shared, ukeys) || pick(first, ukeys);
-  box.innerHTML = `${r.site ? pill("", r.site) : ""}${pill("", `${n} item${n===1?"":"s"}${r.truncated?"+":""}`)}${user ? pill("artist", short(user, 40)) : ""}`;
+  const r = previewing ? null : preview;
+  $("#summary").textContent = r ? `${r.count}${r.truncated ? "+" : ""} item${r.count === 1 ? "" : "s"}` : "";
 }
 
 /* ---------- metadata panel ---------- */
 const PRIORITY = ["title","fulltitle","description","uploader","author","artist","creator","channel","username","user","album","track","genre","tags","date","upload_date","release_date","release_year","categories"];
 const DEFAULT_FIELDS = ["title","description","tags","date","upload_date"];
 const TAG_OPTIONS = ["title","artist","album","album_artist","date","description","synopsis","comment","genre","keywords","composer","show","episode_id","network","copyright","grouping"];
-let metaItem = 0, metaEdit = false, showAll = false, draft = null, savingAs = false, wantNfo = true;
+let openTag = null, typing = null;       // the open tag row, and the text being typed for it
+let moreOpen = false; const moreSecs = new Set();
+let metaItem = 0, metaEdit = false, draft = null, savingAs = false, wantNfo = true;
 
+const toProfile = "openSettings();openTab('t-profiles');";
 function renderProfPanel(){
-  const url = $("#url").value.trim(), host = hostOf(url), sel = $("#profile").value, {p, auto} = activeProfile();
-  let info;
-  if (sel === "-") info = "Only the <b>Default</b> profile is used.";
-  else if (!url) info = "Paste a link to see its metadata.";
-  else if (p) info = auto ? `Auto-detected <b>${esc(p.name)}</b> for ${esc(host)}, on top of the Default profile.` : `Using <b>${esc(p.name)}</b> on top of the Default profile.`;
-  else info = `No site profile matches ${esc(host || "this link")}; the <b>Default</b> profile is used.`;
-  $("#profinfo").innerHTML = info;
-  const b = [];
-  if (p) b.push(`<button class="btn sm" type="button" onclick="openSettings();openTab('t-profiles');editProfile('${esc(p.id)}')">Edit ${esc(p.name)}</button>`);
-  else if (url && sel !== "-") b.push(`<button class="btn sm" type="button" onclick="newProfileForUrl()">Create for ${esc(host)}</button>`);
-  b.push(`<button class="btn sm" type="button" onclick="openSettings();openTab('t-profiles');editProfile('default')">Edit Default</button>`);
-  $("#profbtns").innerHTML = b.join("");
+  const url = $("#url").value.trim(), host = hostOf(url), sel = $("#profile").value, {p} = activeProfile();
+  $("#profile").options[0].textContent = url && sel === "auto" ? `Auto: ${p ? p.name : "Default"}` : "Auto-detect";
+  $("#profinfo").textContent = url ? "" : "Paste a link to see its metadata.";
+  $("#profinfo").hidden = !!url;
+  $("#profbtns").innerHTML = !p && url && sel !== "-"
+    ? `<button class="btn sm" type="button" title="Create a profile for ${esc(host)}" onclick="newProfileForUrl()">Create</button>`
+    : `<button class="btn sm" type="button" title="Edit the ${esc(p ? p.name : "Default")} profile" onclick="${toProfile}editProfile('${esc(p ? p.id : "default")}')">Edit</button>`;
 }
 function curItem(){ const items = (preview && preview.items) || []; return items[metaItem] || null; }
 function metaSource(){ const it = curItem(); return it ? it.meta : original; }
@@ -698,10 +696,6 @@ function rowData(){
   for (const [k, v] of Object.entries(base || {})) if (!k.startsWith("_")) out[k] = v;
   return {...out, ...overrides};
 }
-function kvRows(obj){
-  return `<div class="kv">${Object.entries(obj).map(([k,v]) => `<div class="k">${esc(k)}</div><div class="v">${esc(asText(v)) || '<span class="muted">(empty)</span>'}</div>`).join("")}</div>`;
-}
-
 /* the profile being looked at, and unsaved changes to it */
 function activeProfObj(){
   const r = preview; if (!r || !r.profile) return null;
@@ -730,8 +724,10 @@ function effFields(){
 }
 
 /* which site fields feed which file tags */
+const isFormula = tpl => String(tpl || "").startsWith("\f");
 function tplGroups(tpl){
   const groups = [];
+  if (isFormula(tpl)) return groups;   // Python code, not {field} lookups: see formulaFields
   String(tpl || "").replace(/\{\{|\}\}/g, "").replace(/\{([^{}]+)\}/g, (_, e) => {
     const body = splitTop(e, ":")[0];
     groups.push(splitTop(body, "|").map(a => { const m = /^\s*([A-Za-z_]\w*)/.exec(a); return m ? m[1] : null; }).filter(Boolean));
@@ -739,14 +735,54 @@ function tplGroups(tpl){
   });
   return groups;
 }
+/* The fields a gallery-dl formula reads. It is not evaluated here, only searched for field names. */
+function formulaCode(tpl){
+  const [, kind, code] = /^\f(\S*)\s?([\s\S]*)$/.exec(tpl) || [];
+  if (kind === "E") return code;
+  if (kind !== "F") return "";
+  let out = "", depth = 0;   // only what is inside {...} is code
+  for (let i = 0; i < code.length; i++) {
+    const c = code[i];
+    if (!depth && (c === "{" || c === "}") && code[i+1] === c) { i++; continue; }
+    if (c === "{") depth++; else if (c === "}") { depth = Math.max(0, depth - 1); out += " "; }
+    if (depth) out += c;
+  }
+  return out;
+}
+function formulaFields(tpl, data){
+  const code = formulaCode(tpl).replace(/"[^"]*"|'[^']*'/g, '""');
+  const loops = new Set([...code.matchAll(/\bfor\s+([\w\s,]+?)\s+in\b/g)].flatMap(m => m[1].split(/[\s,]+/)));
+  const names = [...new Set([...code.matchAll(/(?<![\w.])[A-Za-z_]\w*/g)].map(m => m[0]))].filter(n => n in data && !loops.has(n));
+  return {names, either: /\b(or|else)\b/.test(code)};
+}
+/* "tags + topics": where the value of a tag comes from, for the small line under it */
+function tagSource(tpl, data){
+  const name = f => f === "source_url" ? "the link" : f, has = f => asText(data[f]) !== "";
+  let names, sep = " + ";
+  if (isFormula(tpl)) {
+    const f = formulaFields(tpl, data), full = f.names.filter(has);
+    names = full.length ? full : f.names;
+    if (f.either) sep = " or ";
+    if (!names.length) return "a formula";
+  } else {
+    const groups = tplGroups(tpl);
+    if (!groups.length) return "fixed text";
+    names = [...new Set(groups.map(alts => alts.find(has) || alts[0]).filter(Boolean))];
+  }
+  return names.map(name).join(sep);
+}
 function fieldTagMap(tags, data){
   const map = {};
   for (const [tag, tpl] of Object.entries(tags)) {
     if (!tpl) continue;
+    if (isFormula(tpl)) {
+      for (const f of formulaFields(tpl, data).names) { const m = map[f] || (map[f] = {active: [], backup: [], formula: []}); m.formula.push(tag); }
+      continue;
+    }
     for (const alts of tplGroups(tpl)) {
       let found = false;
       for (const f of alts) {
-        const m = map[f] || (map[f] = {active: [], backup: []});
+        const m = map[f] || (map[f] = {active: [], backup: [], formula: []});
         if (!found && asText(data[f]) !== "") { m.active.push(tag); found = true; } else m.backup.push(tag);
       }
     }
@@ -769,7 +805,15 @@ function setFileTag(f, newTag){
     if (!left || !/\{/.test(left)) { if (d.isDefault) delete d.prof.embed_tags[t]; else d.prof.embed_tags[t] = ""; }
     else d.prof.embed_tags[t] = left;
   }
-  if (newTag) d.prof.embed_tags[newTag] = (f === "date" && preview.engine === "gallery-dl") ? "{date:%Y-%m-%d}" : `{${f}}`;
+  if (newTag) d.prof.embed_tags[newTag] = fieldTpl(f);
+  d.dirty = true; renderMeta();
+}
+const fieldTpl = f => (f === "date" && preview.engine === "gallery-dl") ? "{date:%Y-%m-%d}" : `{${f}}`;
+function setTagSource(tag, f){   // f = "" leaves the tag out
+  const d = ensureDraft(); if (!d) return;
+  if (f) d.prof.embed_tags[tag] = fieldTpl(f);
+  else if (d.isDefault) delete d.prof.embed_tags[tag];
+  else d.prof.embed_tags[tag] = "";
   d.dirty = true; renderMeta();
 }
 function toggleFav(f){
@@ -944,13 +988,123 @@ function bindNaming(){
   refresh();
 }
 
+/* The value of every tag for the item shown: exact from the preview, except for tags that were changed since. */
+function tagValues(tags, data, it){
+  const base = (it && it.tags) || preview.tags || null, was = preview.tag_templates || {}, out = {};
+  const fieldsChanged = JSON.stringify(overrides) !== sentEdits;
+  for (const [t, v] of Object.entries(base || {})) if (t in was ? tags[t] : true) out[t] = {text: asText(v)};
+  const redo = Object.fromEntries(Object.entries(tags).filter(([t, tpl]) => tpl && (tpl !== was[t] || fieldsChanged)));
+  if (Object.keys(redo).length) {
+    const sample = {...data, source_url: $("#url").value.trim()};
+    const vals = renderTemplates("panel", {tags: redo}, sample, preview.engine, () => {
+      const a = document.activeElement;   // never redraw under someone who is typing
+      if (preview && !previewing && !(a && a.closest("#metabody") && a.matches("input:not([type=checkbox]),textarea"))) renderMeta();
+    }).tags;
+    for (const [t, v] of Object.entries(vals)) if (v.text.trim() || v.pending) out[t] = v; else delete out[t];
+  }
+  for (const [t, v] of Object.entries(tagEdits)) out[t] = {text: v, edited: true};
+  return {vals: out, known: !!base};
+}
+function tagListHtml(tags, data, it, n){
+  const {vals, known} = tagValues(tags, data, it), yt = preview.engine === "yt-dlp";
+  const all = [...new Set([...Object.keys(tags), ...Object.keys(vals)])];
+  const full = all.filter(t => vals[t] || t === openTag), empty = all.filter(t => !full.includes(t) && tags[t]);
+  const src = {...data, source_url: $("#url").value.trim()};
+  const rows = full.map(t => {
+    const v = vals[t], open = t === openTag, tpl = tags[t];
+    const from = tagEdits[t] !== undefined ? "changed for this download" : tpl && !(yt && !tagSourceHas(tpl, src)) ? (tagSource(tpl, src) === "fixed text" ? "" : "from ") + tagSource(tpl, src) : yt ? "from yt-dlp" : "not written";
+    const val = v && v.pending ? `<span class="muted">…</span>` : v && v.text.trim() ? esc(v.text) : `<span class="muted">(empty)</span>`;
+    return `<div class="ti ${open ? "open" : ""} ${tagEdits[t] !== undefined ? "edited" : ""}">
+      <button type="button" class="tline" data-row="${esc(t)}" aria-expanded="${open}"><span class="t">${esc(t)}</span><span class="v">${val}</span><span class="s">${esc(from)}</span><span class="chev"></span></button>
+      ${open ? tagEditorHtml(t, tpl, src, v, n) : ""}</div>`;
+  }).join("");
+  return (rows ? `<div class="tl">${rows}</div>` : "")
+    + (empty.length ? `<p class="tempty">${known ? "Empty on this link" : "Set by your profile"}: ${empty.map(t => `<button type="button" data-row="${esc(t)}">${esc(t)}</button>`).join(", ")}</p>` : "")
+    + (!known && yt ? `<p class="help">yt-dlp writes its standard tags (title, artist, date, description, link…); exact values are known once each video is fetched.</p>`
+      : !rows && !empty.length ? `<p class="help">None. Open More to send a field to a tag.</p>` : "");
+}
+const tagSourceHas = (tpl, src) => isFormula(tpl) || !tplGroups(tpl).length || tplGroups(tpl).some(alts => alts.some(f => asText(src[f]) !== ""));
+function tagOwner(t){   // the profile a tag's template is written in
+  const p = activeProfObj(), own = p && p.id !== "default" && t in (p.embed_tags || {});
+  return own ? p : {id: "default", name: "Default"};
+}
+function tagEditorHtml(t, tpl, src, v, n){
+  if (typing !== null) return `<div class="ted">
+    <textarea class="f" id="tagText" rows="3" style="min-height:0" aria-label="${esc(t)}">${esc(typing)}</textarea>
+    <p class="help">Only the ${esc(t)} tag of this download${n > 1 ? `, on all ${n} items` : ""}. The profile and the file name stay the same.</p>
+    <div class="row"><button type="button" class="btn solid sm" id="tagApply">Apply</button><button type="button" class="btn sm" id="tagCancel">Cancel</button></div></div>`;
+  const groups = tplGroups(tpl), simple = !tpl || (groups.length === 1 && /^\s*\{[^{}]+\}\s*$/.test(tpl)), owner = tagOwner(t);
+  let from;
+  if (simple) {
+    const cur = tpl ? (groups[0].find(f => asText(src[f]) !== "") || groups[0][0]) : "";
+    const names = Object.keys(src).filter(f => f === cur || asText(src[f]) !== "").sort((a, b) => a.localeCompare(b));
+    if (cur && !names.includes(cur)) names.unshift(cur);
+    const none = preview.engine === "yt-dlp" ? "yt-dlp's own value" : "Nothing, leave this tag out";
+    from = `<label class="from">Comes from <select class="f" id="tagSrc"><option value="">${none}</option>${names.map(f => `<option value="${esc(f)}" ${f === cur ? "selected" : ""}>${f === "source_url" ? "the link" : esc(f)}</option>`).join("")}</select></label>`;
+  } else {
+    const what = isFormula(tpl) ? "a formula" : "a template";
+    from = `<p class="help">Made by ${what} in the ${esc(owner.name)} profile.</p>`;
+  }
+  return `<div class="ted">${v && v.error ? `<p class="err" style="font-size:14px">⚠ ${esc(v.error)}</p>` : ""}${from}
+    <div class="row">${simple ? "" : `<button type="button" class="btn sm" id="tagFormula" data-id="${esc(owner.id)}">Edit ${isFormula(tpl) ? "formula" : "template"}</button>`}
+      <button type="button" class="btn sm" id="tagChange">Change for this download</button>
+      ${tagEdits[t] !== undefined ? `<button type="button" class="btn sm" id="tagUndo">Undo change</button>` : ""}</div></div>`;
+}
+function bindTagList(body){
+  const t = openTag;
+  body.querySelectorAll("[data-row]").forEach(b => b.onclick = () => {
+    if (window.getSelection().toString() && b.contains(window.getSelection().anchorNode)) return;  // selecting the value
+    openTag = b.dataset.row === openTag ? null : b.dataset.row; typing = null; renderMeta();
+  });
+  const on = (id, fn) => { if ($(id)) $(id).onclick = fn; };
+  if ($("#tagSrc")) $("#tagSrc").onchange = e => { delete tagEdits[t]; setTagSource(t, e.target.value); };
+  on("#tagFormula", e => { const id = e.currentTarget.dataset.id; openSettings(); openTab("t-profiles"); editProfile(id).then(() => { $("#p_embed").focus(); $("#p_embed").scrollIntoView({block: "center"}); }); });
+  on("#tagChange", () => { const v = tagValues(effTags(), rowData(), curItem()).vals[t]; typing = v ? v.text : ""; renderMeta(); $("#tagText").focus(); });
+  on("#tagUndo", () => { delete tagEdits[t]; renderMeta(); });
+  on("#tagCancel", () => { typing = null; renderMeta(); });
+  on("#tagApply", () => { tagEdits[t] = $("#tagText").value.trim(); typing = null; renderMeta(); });
+  if ($("#tagText")) $("#tagText").oninput = e => { typing = e.target.value; };
+}
+/* More > All fields: everything the site returned. Favourites first, then fields that feed a tag. */
+function fieldsHtml(tags, data, n){
+  const map = fieldTagMap(tags, data), favs = effFields();
+  const rest = Object.keys(data).sort((a,b) => { const ia=PRIORITY.indexOf(a), ib=PRIORITY.indexOf(b); return (ia<0?999:ia)-(ib<0?999:ib) || a.localeCompare(b); });
+  const feeding = Object.keys(map).filter(f => (map[f].active.length || map[f].formula.length) && f in data);
+  const user = (preview.profile && preview.profile.user_field) || "";
+  const keys = [...new Set([...favs, user, ...feeding, ...rest])].filter(k => k in data).filter(k => metaEdit || asText(data[k]) !== "" || favs.includes(k));
+  const rows = keys.map(k => {
+    const isOv = k in overrides, v = data[k], sv = fmtVal(v), fav = favs.includes(k), m = map[k] || {active: [], backup: [], formula: []};
+    const cur = m.active[0] || "", mixed = !cur && m.formula.length ? `in ${m.formula.join(", ")}` : "";
+    const opts = `<option value="">${esc(mixed || "no tag")}</option>` + [...new Set([...TAG_OPTIONS, ...Object.keys(tags)])].map(t => `<option value="${esc(t)}" ${t === cur ? "selected" : ""}>${esc(t)}</option>`).join("");
+    const also = [...m.active.slice(1), ...(cur ? m.formula : [])];
+    const extra = also.length ? `<div class="help">also ${esc(also.join(", "))}</div>` : (!cur && !mixed && m.backup.length ? `<div class="help">backup for ${esc(m.backup.join(", "))}</div>` : "");
+    const val = metaEdit
+      ? (sv.length > 80 || sv.includes("\n") ? `<textarea class="f" data-k="${esc(k)}" rows="3">${esc(sv)}</textarea>` : `<input class="f" data-k="${esc(k)}" value="${esc(sv)}">`)
+      : `<span class="vt">${esc(asText(v)) || '<span class="muted">(empty)</span>'}</span>`;
+    return `<div class="trow ${isOv ? "ov" : ""}">
+      <div class="tf"><button type="button" class="star ${fav ? "on" : ""}" data-fav="${esc(k)}" title="${fav ? "Remove from favorites" : "Favorite: list this field first"}">${fav ? "★" : "☆"}</button><span class="mono">${esc(k)}</span>${isOv ? ` <span class="pill hi">edited</span> <button class="linkx" data-reset="${esc(k)}">reset</button>` : ""}</div>
+      <div class="tv">${val}</div>
+      <div class="tt"><select class="f tsel" data-tag="${esc(k)}" aria-label="File tag for ${esc(k)}">${opts}</select>${extra}</div>
+    </div>`;
+  }).join("");
+  const stale = JSON.stringify(overrides) !== sentEdits;
+  return `<div class="row between"><span class="help" style="margin:0;flex:1 1 200px">★ keeps a field at the top. The menu sends a field to a tag.</span>
+      <button class="btn sm" id="btnEditMeta">${metaEdit ? "Done" : "Edit values"}</button></div>
+    ${metaEdit ? `<p class="help">Edited values apply to this download only${n > 1 ? `, to all ${n} items` : ""}, and can change the file name.</p>` : ""}
+    <div class="ttable">${rows}</div>
+    ${metaEdit ? `<div class="row" style="margin-top:12px">
+      <input class="f mono" id="nk" placeholder="new field" style="flex:1 1 140px;width:auto">
+      <input class="f" id="nv" placeholder="value" style="flex:2 1 180px;width:auto">
+      <button class="btn" id="btnAdd">Add</button></div>` : ""}
+    ${stale ? `<div class="row" style="margin-top:12px"><button class="btn sm" id="btnRefresh">Refresh the file name</button></div>` : ""}`;
+}
+
 function renderMeta(){
   renderProfPanel(); renderSummary();
   const body = $("#metabody");
   if (previewing) { body.innerHTML = `<p class="muted"><span class="spin"></span> Reading metadata…</p>`; return; }
   if (!preview) { body.innerHTML = previewErr ? `<p class="err">⚠ ${esc(previewErr.message)} (see Log)</p>` : ""; return; }
   const r = preview, items = r.items || [], it = curItem(), n = items.length;
-  const pname = r.profile ? r.profile.name : "Default";
   const data = rowData();
 
   // where it goes
@@ -958,53 +1112,17 @@ function renderMeta(){
   const cut = path.lastIndexOf("/");
   const dir = cut >= 0 ? path.slice(0, cut + 1) : "", file = cut >= 0 ? path.slice(cut + 1) : path;
   const dirs = new Set(items.map(i => (i.filename||"").slice(0, (i.filename||"").lastIndexOf("/") + 1)));
-  const where = path ? `<div class="path"><span class="dir">downloads/${esc(dir)}</span>${esc(file)}</div>
-    ${n > 1 ? `<p class="help">${n} files${dirs.size > 1 ? ` in ${dirs.size} folders` : " in this folder"}.</p>` : ""}`
-    : `<p class="help">The file name is decided while downloading (the site lists ${n || "several"} item${n===1?"":"s"}).</p>`;
+  const where = path ? `<span class="mono"><span class="dir">downloads/${esc(dir)}</span>${esc(file)}</span>`
+    : `<span class="help">The file name is decided while downloading (the site lists ${n || "several"} item${n===1?"":"s"}).</span>`;
+  const files = path && n > 1 ? `<p class="help">${n} files${dirs.size > 1 ? ` in ${dirs.size} folders` : " in this folder"}.</p>` : "";
 
+  // the tags that go into the file, one row each
+  const tags = effTags(), dirty = draft && draft.dirty, media = !(it && it.media === false);
+  let list;
+  if (r.engine === "gallery-dl" && !media) list = `<p class="help">None for this item: it's an image (${esc((it.meta||{}).extension || "")}). Tags are only written into video and audio files.</p>`;
+  else if (r.engine === "yt-dlp" && !r.embeds) list = `<p class="help">None: --embed-metadata is not in your yt-dlp arguments.</p>`;
+  else list = tagListHtml(tags, data, it, n);
 
-  // table rows: favourites first, then fields that feed a file tag, then (all fields) everything else
-  const tags = effTags(), map = fieldTagMap(tags, data), favs = effFields();
-  const feeding = Object.keys(map).filter(f => map[f].active.length && f in data);
-  let keys = [...favs.filter(f => f in data || f in overrides), ...feeding];
-  if (showAll) {
-    const rest = Object.keys(data).sort((a,b) => { const ia=PRIORITY.indexOf(a), ib=PRIORITY.indexOf(b); return (ia<0?999:ia)-(ib<0?999:ib) || a.localeCompare(b); });
-    keys = [...keys, ...rest];
-  }
-  keys = [...new Set(keys)];
-  if (!metaEdit && !showAll) keys = keys.filter(k => asText(data[k]) !== "" || favs.includes(k));
-  const media = !(it && it.media === false);
-  const rows = keys.map(k => {
-    const isOv = k in overrides, v = data[k], sv = fmtVal(v), fav = favs.includes(k), m = map[k] || {active: [], backup: []};
-    const cur = m.active[0] || "";
-    const opts = `<option value="">—</option>` + [...new Set([...TAG_OPTIONS, ...Object.keys(tags)])].map(t => `<option ${t === cur ? "selected" : ""}>${esc(t)}</option>`).join("");
-    const extra = m.active.length > 1 ? `<div class="help">also ${esc(m.active.slice(1).join(", "))}</div>` : (!cur && m.backup.length ? `<div class="help">backup for ${esc(m.backup.join(", "))}</div>` : "");
-    const val = metaEdit
-      ? (sv.length > 80 || sv.includes("\n") ? `<textarea class="f" data-k="${esc(k)}" rows="3">${esc(sv)}</textarea>` : `<input class="f" data-k="${esc(k)}" value="${esc(sv)}">`)
-      : `<span class="vt">${esc(asText(v)) || '<span class="muted">(empty)</span>'}</span>`;
-    return `<div class="trow ${isOv ? "ov" : ""}">
-      <div class="tf"><button type="button" class="star ${fav ? "on" : ""}" data-fav="${esc(k)}" title="${fav ? "Remove from favorites" : "Favorite: always show this field"}">${fav ? "★" : "☆"}</button><span class="mono">${esc(k)}</span>${isOv ? ' <span class="pill hi">edited</span>' : ""}${isOv ? ` <button class="linkx" data-reset="${esc(k)}">reset</button>` : ""}</div>
-      <div class="tv">${val}</div>
-      <div class="tt"><select class="f tsel" data-tag="${esc(k)}" aria-label="File tag for ${esc(k)}">${opts}</select>${extra}</div>
-    </div>`;
-  }).join("");
-
-  // final file tags
-  let written;
-  const dirty = draft && draft.dirty;
-  if (r.engine === "gallery-dl" && !media) written = `<p class="help">Nothing for this item: it's an image (${esc((it.meta||{}).extension || "")}). Tags are only written into video and audio files.</p>`;
-  else if (r.engine === "yt-dlp" && !r.embeds) written = `<p class="help">Nothing: --embed-metadata is not in your yt-dlp arguments.</p>`;
-  else {
-    let vals;
-    if (dirty) {
-      vals = {};
-      const sample = {...data, source_url: $("#url").value.trim()};
-      for (const [t, tpl] of Object.entries(tags)) { if (!tpl) continue; const o = renderTpl(tpl, sample, r.engine); if (o.text.trim()) vals[t] = o.text; }
-    } else vals = (it && it.tags) || r.tags || null;
-    written = vals && Object.keys(vals).length ? kvRows(vals) + (dirty ? `<p class="help">After you save. Save the profile to see the exact result.</p>` : "")
-      : (vals ? `<p class="help">Nothing: none of the file tags have a value for this item.</p>` : `<p class="help">yt-dlp writes its standard tags (title, artist, date, description, link…); exact values are known once each video is fetched.</p>`);
-    if (r.engine === "yt-dlp") written += `<p class="help">yt-dlp also writes its own standard tags; the ones above replace them.</p>`;
-  }
   const writes = [...(wantNfo ? ["a .nfo next to each video (title, details, date, performer, tags, link) for Stash, Jellyfin and Kodi"] : []), ...(r.writes || [])];
   const also = writes.length ? `<ul class="plain">${writes.map(w => `<li>${esc(w)}</li>`).join("")}</ul>` : `<p class="help">No extra files (no .nfo, .json or .txt next to the download).</p>`;
   const raw = it ? it.raw : r.raw_common;
@@ -1012,7 +1130,7 @@ function renderMeta(){
   const suggested = (host.split(".").slice(-2, -1)[0] || "New").replace(/^./, c => c.toUpperCase());
 
   const DRAFTBAR = !dirty ? "" : `<div class="draftbar">
-          <div>You changed the <b>${esc(draft.name)}</b> profile.</div>
+          <div>You changed the <b>${esc(draft.name)}</b> profile. Save it to use the change.</div>
           <div class="row">
             <button class="btn solid sm" id="btnSaveSame">Save to ${esc(draft.name)}</button>
             <button class="btn sm" id="btnSaveNew">Save as new…</button>
@@ -1023,39 +1141,31 @@ function renderMeta(){
             <button class="btn solid sm" id="btnSaveNewGo">Create for ${esc(siteOf(host) || "this site")}</button>
           </div>
         </div>`;
+  const sec = (id, title, html) => `<div><button type="button" class="mhead" data-sec="${id}" aria-expanded="${moreSecs.has(id)}"><span>${title}</span><span class="chev"></span></button>${moreSecs.has(id) ? `<div class="in">${html()}</div>` : ""}</div>`;
   body.innerHTML = `
     ${n > 1 ? `<select class="f" id="metaItem" style="margin-top:12px">${items.map((x,i) => `<option value="${i}" ${i===metaItem?"selected":""}>Item ${i+1} of ${n}: ${esc((x.title||"").slice(0,70))}</option>`).join("")}</select>` : ""}
-    ${dirty ? DRAFTBAR : ""}
-    <div class="sect"><div class="row between"><label class="l" style="margin:0">Saved to</label>${naming ? "" : `<button class="btn sm" type="button" id="btnEditName">Edit</button>`}</div>
-      <div style="margin-top:6px">${where}</div>
-      ${naming ? namingHtml() : ""}
-      <label class="row" style="margin-top:8px;gap:8px;cursor:pointer;font-size:15px"><input type="checkbox" id="wantNfo" ${wantNfo ? "checked" : ""} style="width:18px;height:18px"> Save a .nfo next to the video</label></div>
-    <div class="sect">
-      <div class="row between"><label class="l" style="margin:0">Fields (${esc(pname)} profile)</label>
-        <div class="row"><label class="muted" style="font-size:13px;cursor:pointer"><input type="checkbox" id="showAll" ${showAll?"checked":""}> all fields</label>
-        <button class="btn sm" id="btnEditMeta">${metaEdit ? "Done" : "Edit values"}</button></div></div>
-      ${metaEdit && n > 1 ? `<p class="help">Value edits apply to all ${n} items.</p>` : ""}
-      <div class="ttable">
-        <div class="trow th"><div class="tf">Field</div><div class="tv">Value</div><div class="tt">File tag</div></div>
-        ${rows || `<p class="muted" style="padding:8px 0">No favorite fields in this link. Turn on "all fields" and tap ☆ to add some.</p>`}
-      </div>
-      <p class="help">☆ favorites a field: it always shows here, at the top. File tag picks which tag the value is written into.</p>
-      ${metaEdit ? `<div class="row" style="margin-top:12px">
-        <input class="f mono" id="nk" placeholder="new field" style="flex:1 1 140px;width:auto">
-        <input class="f" id="nv" placeholder="value" style="flex:2 1 180px;width:auto">
-        <button class="btn" id="btnAdd">Add</button>
-        <button class="btn" id="btnRefresh">Refresh preview</button></div>` : ""}
-    </div>
-    <div class="sect"><label class="l">Written into the file</label>${written}</div>
-    <div class="sect"><label class="l">Also written</label>${also}</div>
-    <details><summary>Raw metadata (everything the site returned${n > 1 ? ` for item ${metaItem+1}` : ""})</summary>
-      <pre>${raw ? esc(JSON.stringify(raw, null, 2)) : "Raw data is kept for the first 20 items only."}</pre></details>`;
+    ${DRAFTBAR}
+    <div class="save"><div>${where}</div>${naming ? "" : `<button class="btn sm" type="button" id="btnEditName" title="Edit the folder and file name">Edit</button>`}</div>
+    ${files}
+    ${naming ? namingHtml() : ""}
+    <label class="nfo"><input type="checkbox" id="wantNfo" ${wantNfo ? "checked" : ""}> Save a .nfo next to the video</label>
+    <div class="tlhead">Tags written into the file</div>
+    ${list}
+    <button type="button" class="mhead" id="btnMore" aria-expanded="${moreOpen}" style="width:auto;margin-top:6px"><span class="chev"></span>More</button>
+    ${moreOpen ? `<div id="moreBody">
+      ${sec("fields", "All fields from the site", () => fieldsHtml(tags, data, n))}
+      ${sec("files", "Other files written", () => also)}
+      ${sec("raw", `Raw metadata${n > 1 ? ` for item ${metaItem+1}` : ""}`, () => `<pre>${raw ? esc(JSON.stringify(raw, null, 2)) : "Raw data is kept for the first 20 items only."}</pre>`)}
+      <div><button type="button" class="mhead" onclick="${toProfile}editProfile('default')"><span>Edit the Default profile</span></button></div>
+    </div>` : ""}`;
 
   if ($("#metaItem")) $("#metaItem").onchange = e => { metaItem = +e.target.value; renderMeta(); };
   if ($("#btnEditName")) $("#btnEditName").onclick = openNaming;
   if (naming) bindNaming();
-  $("#btnEditMeta").onclick = () => { metaEdit = !metaEdit; renderMeta(); };
-  $("#showAll").onchange = e => { showAll = e.target.checked; renderMeta(); };
+  bindTagList(body);
+  $("#btnMore").onclick = () => { moreOpen = !moreOpen; renderMeta(); };
+  body.querySelectorAll("[data-sec]").forEach(b => b.onclick = () => { const k = b.dataset.sec; if (!moreSecs.delete(k)) moreSecs.add(k); renderMeta(); });
+  if ($("#btnEditMeta")) $("#btnEditMeta").onclick = () => { metaEdit = !metaEdit; renderMeta(); };
   $("#wantNfo").onchange = e => { wantNfo = e.target.checked; renderMeta(); };
   body.querySelectorAll("[data-fav]").forEach(b => b.onclick = () => toggleFav(b.dataset.fav));
   body.querySelectorAll("[data-tag]").forEach(el => el.onchange = () => setFileTag(el.dataset.tag, el.value));
@@ -1148,6 +1258,29 @@ function renderTpl(tpl, meta, engine){
   return {text: s, missing};
 }
 
+/* Values of profile templates. For gallery-dl the server renders them with gallery-dl itself, so formulas and
+   lists come out exactly as in a download; until it answers, simple templates show the approximation above. */
+const tplSlots = {};   // slot -> {key, res, timer}
+function renderTemplates(slot, groups, sample, engine, onReady){
+  const key = JSON.stringify([groups, sample, engine]), s = tplSlots[slot] || (tplSlots[slot] = {});
+  if (s.key !== key) {
+    s.key = key; s.res = null; clearTimeout(s.timer);
+    const formulas = Object.values(groups).some(g => Object.values(g).some(isFormula));
+    if (engine === "gallery-dl" || (engine === "auto" && formulas)) s.timer = setTimeout(async () => {
+      let res; try { res = await api("api/render", {method: "POST", body: {meta: sample, ...groups}}); } catch (e) { res = {failed: e.message}; }
+      if (s.key === key) { s.res = res; onReady(); }
+    }, 250);
+  }
+  const local = tpl => {
+    if (engine === "yt-dlp" && isFormula(tpl)) return {text: "", error: "Formulas only work with gallery-dl"};
+    if (isFormula(tpl)) return s.res ? {text: "", error: s.res.failed || "No result"} : {text: "", pending: true};
+    const lists = engine === "yt-dlp" ? sample : Object.fromEntries(Object.entries(sample).map(([k, v]) => [k, Array.isArray(v) && v.every(x => typeof x !== "object") ? v.join(", ") : v]));
+    return renderTpl(tpl, /\[/.test(tpl) ? sample : lists, engine);
+  };
+  return Object.fromEntries(Object.entries(groups).map(([g, tpls]) => [g, Object.fromEntries(Object.entries(tpls).map(([k, tpl]) =>
+    [k, (s.res && s.res[g] && s.res[g][k]) || local(tpl)]))]));
+}
+
 /* ---------- downloads (the simple log) ---------- */
 let openJob = null, seenJobs = null;
 const shortUrl = u => { try { const x = new URL(u); return x.hostname.replace(/^www\./,"") + (x.pathname.length > 28 ? x.pathname.slice(0, 28) + "…" : x.pathname); } catch { return u; } };
@@ -1220,14 +1353,14 @@ async function loadJobInfo(){
     info.innerHTML = `<div class="u"></div><div class="s"></div><button type="button" class="btn sm" data-job="retry">Retry</button><pre></pre>`;
     row.append(info);
   }
-  const edits = Object.keys(j.overrides||{}).length, put = (el, t) => { if (el.textContent !== t) el.textContent = t; };
+  const changed = {...j.overrides, ...j.tag_edits}, edits = Object.keys(j.overrides||{}).length + Object.keys(j.tag_edits||{}).length, put = (el, t) => { if (el.textContent !== t) el.textContent = t; };
   put(info.querySelector(".u"), j.url);
   put(info.querySelector(".s"), [j.engine_used||j.engine, j.profile_name, edits && `${edits} edit${edits>1?"s":""}`, j.files && fileCount(j.files), new Date(j.created*1000).toLocaleString()].filter(Boolean).join(" · "));
   info.querySelector("[data-job=retry]").hidden = isLive(j);
   const pre = info.querySelector("pre"), atBottom = pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 20;
   // yt-dlp's progress line is not part of the log, so show it under the log while it runs.
   const log = [...(j.log||[])]; if (j.status === "running" && j.status_line && j.status_line !== log[log.length-1]) log.push(j.status_line);
-  put(pre, (log.join("\n") || "No log yet.") + (edits ? `\n\nEdits: ${JSON.stringify(j.overrides)}` : ""));
+  put(pre, (log.join("\n") || "No log yet.") + (edits ? `\n\nEdits: ${JSON.stringify(changed)}` : ""));
   if (fresh || atBottom) pre.scrollTop = pre.scrollHeight;
 }
 $("#jobs").addEventListener("click", async e => {
@@ -1246,12 +1379,13 @@ setInterval(loadJobs, 2500);
 /* ---------- profiles ---------- */
 let editing = null, editMode = "form";
 const EMPTY_PROFILE = {name:"",match:[],engine:"auto",metadata:{},embed_tags:{},fields:[],user_field:"",naming:{},gallery_dl:{},ytdlp_args:"",ytdlp_output:"",notes:""};
-const toLines = o => Object.entries(o||{}).map(([k,v]) => `${k} = ${typeof v==="string"?v:JSON.stringify(v)}`).join("\n");
+// A gallery-dl formula starts with a form feed, which is invisible and lost when a line is trimmed. The form shows it as \f.
+const toLines = o => Object.entries(o||{}).map(([k,v]) => `${k} = ${typeof v==="string"?v.replace(/^\f/, "\\f"):JSON.stringify(v)}`).join("\n");
 function fromLines(s, what){
   const o = {};
   for (const raw of s.split("\n")) { const line = raw.trim(); if (!line || line.startsWith("#")) continue;
     const i = line.indexOf("="); if (i<1) throw new Error(`${what}: "${line}" needs the form field = value`);
-    o[line.slice(0,i).trim()] = line.slice(i+1).trim(); }
+    o[line.slice(0,i).trim()] = line.slice(i+1).replace(/^[ \t]+/, "").trimEnd().replace(/^\\f/, "\f"); }
   return o;
 }
 async function refreshProfiles(){
@@ -1374,16 +1508,16 @@ function renderExample(){
   const d = currentDraft() || {}, engine = (d.engine && d.engine !== "auto") ? d.engine : preview.engine;
   const n = (preview.items || []).length;
   $("#pex-src").textContent = `${hostOf($("#url").value.trim())}${n > 1 ? ` · item 1 of ${n}` : ""} · ${engine}`;
-  const row = (k, before, tpl) => {
-    const r = renderTpl(tpl, sample, engine);
+  const md = Object.entries(d.metadata || {}), tg = Object.entries(d.embed_tags || {});
+  const vals = renderTemplates("example", {metadata: d.metadata || {}, tags: d.embed_tags || {}}, sample, engine, () => renderExample());
+  const row = (k, before, r) => {
     const empty = !r.text.trim();
-    const shown = empty ? `<span class="muted">${before === undefined ? "skipped: no value in this link" : "(empty)"}</span>` : `<b>${esc(r.text)}</b>${r.missing ? ` <span class="miss">· part of this isn't in this link</span>` : ""}`;
+    const shown = r.pending ? `<span class="muted">…</span>` : r.error ? `<span class="miss">${esc(r.error)}</span>` : empty ? `<span class="muted">${before === undefined ? "skipped: no value in this link" : "(empty)"}</span>` : `<b>${esc(r.text)}</b>${r.missing ? ` <span class="miss">· part of this isn't in this link</span>` : ""}`;
     return `<div class="exrow"><div class="k">${esc(k)}</div><div>${before !== undefined ? `<span class="muted">${esc(before || "(none)")} → </span>` : ""}${shown}</div></div>`;
   };
-  const md = Object.entries(d.metadata || {}), tg = Object.entries(d.embed_tags || {});
   $("#pex-out").innerHTML =
-    (md.length ? `<label class="l">Metadata</label>` + md.map(([k, t]) => row(k, asText(sample[k]), t)).join("") : "") +
-    (tg.length ? `<label class="l">Tags written into the file</label>` + tg.map(([k, t]) => row(k, undefined, t)).join("") : "") +
+    (md.length ? `<label class="l">Metadata</label>` + md.map(([k]) => row(k, asText(sample[k]), vals.metadata[k])).join("") : "") +
+    (tg.length ? `<label class="l">Tags written into the file</label>` + tg.map(([k]) => row(k, undefined, vals.tags[k])).join("") : "") +
     (!md.length && !tg.length ? `<p class="help">Add metadata or tag lines above to see what they produce for this link.</p>` : "");
   const all = $("#pex-all").checked;
   const textual = (k, v) => !k.startsWith("_") && ((typeof v === "string" && !/^https?:\/\//i.test(v) && !/^t\d_/.test(v)) || (Array.isArray(v) && v.length && v.every(x => typeof x === "string")));
