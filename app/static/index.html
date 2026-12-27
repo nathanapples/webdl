@@ -113,7 +113,12 @@ pre{font:12px/1.45 var(--mono);background:rgba(0,0,0,.28);border:1px solid var(-
 .tl{border-top:1px solid var(--line)}
 .tl .ti{border-bottom:1px solid var(--line)}
 .tline{display:grid;grid-template-columns:110px minmax(0,1fr) 14px;gap:0 12px;align-items:center;width:100%;padding:7px 0;background:none;border:0;color:inherit;font:inherit;font-size:15px;text-align:left;cursor:pointer}
-.tline .t{grid-row:1/3;color:var(--muted);word-break:break-all}
+.tline .t{grid-column:1;align-self:start;color:var(--muted);word-break:break-all}
+.tline .n{grid-column:1;grid-row:2;font-size:12.5px;color:var(--muted);white-space:nowrap}
+.ti.open .n{grid-row:1;align-self:start;margin-top:1.75em}
+.tline .n b{font-weight:400;color:var(--ink)}
+.tline .t:nth-last-child(4){grid-row:1/3;align-self:center}  /* no .nfo line under it */
+.tline .v{grid-row:1}
 .tline .v,.tline .s{grid-column:2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tline .s{font-size:13px;color:var(--muted)}
 .tline .chev{grid-column:3;grid-row:1/3}
@@ -133,7 +138,7 @@ pre{font:12px/1.45 var(--mono);background:rgba(0,0,0,.28);border:1px solid var(-
 #moreBody > div{border-top:1px solid var(--line)}
 #moreBody .in{padding-bottom:12px}
 @media (max-width:640px){
-  .tline{grid-template-columns:92px minmax(0,1fr) 14px}
+  .tline{grid-template-columns:96px minmax(0,1fr) 14px}
   .ted{padding-left:0}
 }
 
@@ -723,6 +728,46 @@ function effFields(){
   return f && f.length ? f : DEFAULT_FIELDS;
 }
 
+/* Dates show as 2026-11-20 however the site gives them. Same rules as app/dates.py. */
+const DATE_FIELDS = ["date", "upload_date", "release_date", "timestamp"];   // what {date} means for yt-dlp
+const isDateKey = k => /(^|_)(date|timestamp|created|published|uploaded|updated|modified)$|_(at|utc)$|[a-z](Date|At|Timestamp)$/.test(k);
+function parseDate(v){
+  if (typeof v !== "string" && typeof v !== "number") return null;
+  const t = String(v).trim(); let d = null, m;
+  if ((m = /^((?:19|20)\d\d)(\d\d)(\d\d)$/.exec(t))) { d = new Date(Date.UTC(+m[1], m[2] - 1, +m[3])); if (d.getUTCMonth() !== m[2] - 1 || d.getUTCDate() !== +m[3]) return null; }
+  else if (/^(\d{9,10}(\.\d+)?|\d{12,13})$/.test(t)) d = new Date(+t > 1e11 ? +t : +t * 1000);
+  else if ((m = /^(\d{4}-\d\d-\d\d)(?:[T ](\d\d:\d\d(?::\d\d)?)(?:\.\d+)?\s*(Z|[+-]\d\d:?\d\d)?)?$/.exec(t))) d = new Date(`${m[1]}T${m[2] || "00:00"}${(m[3] || "Z").replace(/^([+-]\d\d)(\d\d)$/, "$1:$2")}`);
+  return d && !isNaN(d) ? d : null;
+}
+const niceDate = v => { const d = parseDate(v); return d ? d.toISOString().slice(0, 10) : asText(v); };
+/* a field's value as the panel shows it: dates as above, durations as 1:02:03 */
+function niceText(k, v){
+  if (isDateKey(k)) return niceDate(v);
+  if (/^duration$/i.test(k) && v !== "" && isFinite(v) && v >= 0 && v !== null && typeof v !== "boolean") {
+    const t = Math.round(+v), p = n => String(n).padStart(2, "0"), h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60;
+    return h ? `${h}:${p(m)}:${p(t % 60)}` : `${m}:${p(t % 60)}`;
+  }
+  return asText(v);
+}
+
+/* Where each tag of the file goes in the .nfo, which is built from those tags: {tag: field}.
+   Same rules as build() in app/nfo.py. A tag that isn't in the result is not used in the .nfo. */
+function nfoFields(vals, ext){
+  const out = {}, as = preview.nfo_artist_as || "performer";
+  const val = t => /^(mp4|m4v|mov)$/.test(ext) && t === "purl" ? "" : ((vals[t] && vals[t].text) || "").trim();   // mp4 files have no purl tag
+  const plot = val("description") || val("synopsis"), comment = val("comment"), artist = val("artist") || val("album_artist");
+  if (val("title")) out.title = "title";
+  for (const t of ["description", "synopsis"]) if (plot && val(t) === plot) out[t] = "plot";
+  for (const t of ["keywords", "tags", "genre"]) if (val(t)) out[t] = "tag";
+  if (val("purl")) out.purl = "url";
+  if (/^https?:\/\/\S+$/.test(comment)) { if (!val("purl") || val("purl") === comment) out.comment = "url"; }
+  else if (comment.startsWith("[")) out.comment = "tag";
+  else if (comment && !plot) out.comment = "plot";
+  if (/^\d{4}-?\d\d-?\d\d/.test(val("date"))) out.date = "premiered"; else if (/^\d{4}$/.test(val("date"))) out.date = "year";
+  if (as !== "none") for (const t of ["artist", "album_artist"]) if (artist && val(t) === artist) out[t] = as === "studio" ? "studio" : "actor";
+  return out;
+}
+
 /* which site fields feed which file tags */
 const isFormula = tpl => String(tpl || "").startsWith("\f");
 function tplGroups(tpl){
@@ -730,7 +775,8 @@ function tplGroups(tpl){
   if (isFormula(tpl)) return groups;   // Python code, not {field} lookups: see formulaFields
   String(tpl || "").replace(/\{\{|\}\}/g, "").replace(/\{([^{}]+)\}/g, (_, e) => {
     const body = splitTop(e, ":")[0];
-    groups.push(splitTop(body, "|").map(a => { const m = /^\s*([A-Za-z_]\w*)/.exec(a); return m ? m[1] : null; }).filter(Boolean));
+    groups.push(splitTop(body, "|").map(a => { const m = /^\s*([A-Za-z_]\w*)/.exec(a); return m ? m[1] : null; }).filter(Boolean)
+      .flatMap(f => f === "date" && preview && preview.engine === "yt-dlp" ? DATE_FIELDS : [f]));
     return "";
   });
   return groups;
@@ -802,7 +848,7 @@ function setFileTag(f, newTag){
   for (const t of ((map[f] || {}).active || [])) {
     if (t === newTag) continue;
     const left = dropFieldFromTpl(tags[t], f);
-    if (!left || !/\{/.test(left)) { if (d.isDefault) delete d.prof.embed_tags[t]; else d.prof.embed_tags[t] = ""; }
+    if (!left || left === tags[t] || !/\{/.test(left)) { if (d.isDefault) delete d.prof.embed_tags[t]; else d.prof.embed_tags[t] = ""; }
     else d.prof.embed_tags[t] = left;
   }
   if (newTag) d.prof.embed_tags[newTag] = fieldTpl(f);
@@ -905,6 +951,7 @@ function namingPreview(toks){
 }
 function fieldChipExpr(k){
   const v = rowData()[k];
+  if (preview.engine === "gallery-dl" && isDateKey(k) && /^\d{9,10}(\.\d+)?$/.test(String(v))) return `${k}!d:%Y-%m-%d`;
   if (preview.engine === "gallery-dl" && (k === "date" || /^\d{4}-\d{2}-\d{2}[ T]\d{2}:/.test(String(v)))) return `${k}:%Y-%m-%d`;
   if (preview.engine === "yt-dlp" && /^(upload_date|release_date|timestamp)$/.test(k)) return `${k}:%Y-%m-%d`;
   return k;
@@ -1005,18 +1052,21 @@ function tagValues(tags, data, it){
   for (const [t, v] of Object.entries(tagEdits)) out[t] = {text: v, edited: true};
   return {vals: out, known: !!base};
 }
+const itemExt = it => { const f = (it && it.filename) || preview.filename || ""; return f.slice(f.lastIndexOf(".") + 1).toLowerCase(); };
+const canNfo = it => !(it && it.media === false) && !/^(mp3|m4a|aac|ogg|opus|flac|wav)$/.test(itemExt(it));   // only videos get a .nfo
 function tagListHtml(tags, data, it, n){
-  const {vals, known} = tagValues(tags, data, it), yt = preview.engine === "yt-dlp";
+  const ext = itemExt(it), nfoOn = wantNfo && canNfo(it);
+  const {vals, known} = tagValues(tags, data, it), nfo = nfoFields(vals, ext), yt = preview.engine === "yt-dlp";
   const all = [...new Set([...Object.keys(tags), ...Object.keys(vals)])];
   const full = all.filter(t => vals[t] || t === openTag), empty = all.filter(t => !full.includes(t) && tags[t]);
   const src = {...data, source_url: $("#url").value.trim()};
   const rows = full.map(t => {
     const v = vals[t], open = t === openTag, tpl = tags[t];
-    const from = tagEdits[t] !== undefined ? "changed for this download" : tpl && !(yt && !tagSourceHas(tpl, src)) ? (tagSource(tpl, src) === "fixed text" ? "" : "from ") + tagSource(tpl, src) : yt ? "from yt-dlp" : "not written";
+    const from = tagEdits[t] !== undefined ? "changed for this download" : tpl && !(yt && (isFormula(tpl) || !tagSourceHas(tpl, src))) ? (tagSource(tpl, src) === "fixed text" ? "" : "from ") + tagSource(tpl, src) : yt ? "from yt-dlp" : "not written";
     const val = v && v.pending ? `<span class="muted">…</span>` : v && v.text.trim() ? esc(v.text) : `<span class="muted">(empty)</span>`;
     return `<div class="ti ${open ? "open" : ""} ${tagEdits[t] !== undefined ? "edited" : ""}">
-      <button type="button" class="tline" data-row="${esc(t)}" aria-expanded="${open}"><span class="t">${esc(t)}</span><span class="v">${val}</span><span class="s">${esc(from)}</span><span class="chev"></span></button>
-      ${open ? tagEditorHtml(t, tpl, src, v, n) : ""}</div>`;
+      <button type="button" class="tline" data-row="${esc(t)}" aria-expanded="${open}"><span class="t">${esc(t)}</span>${nfoOn ? `<span class="n">${nfo[t] ? `.nfo: <b>${nfo[t]}</b>` : "not in .nfo"}</span>` : ""}<span class="v">${val}</span><span class="s">${esc(from)}</span><span class="chev"></span></button>
+      ${open ? tagEditorHtml(t, tpl, src, v, n, nfoOn ? nfo[t] || "" : null) : ""}</div>`;
   }).join("");
   return (rows ? `<div class="tl">${rows}</div>` : "")
     + (empty.length ? `<p class="tempty">${known ? "Empty on this link" : "Set by your profile"}: ${empty.map(t => `<button type="button" data-row="${esc(t)}">${esc(t)}</button>`).join(", ")}</p>` : "")
@@ -1028,7 +1078,9 @@ function tagOwner(t){   // the profile a tag's template is written in
   const p = activeProfObj(), own = p && p.id !== "default" && t in (p.embed_tags || {});
   return own ? p : {id: "default", name: "Default"};
 }
-function tagEditorHtml(t, tpl, src, v, n){
+const NFO_NOTE = {title: "the title", plot: "the plot", premiered: "the release date", year: "the year", url: "the link", studio: "the studio",
+  tag: "one tag for each item in the list", actor: "one actor for each name"};
+function tagEditorHtml(t, tpl, src, v, n, nfo){   // nfo: the field in the .nfo, "" = not used there, null = no .nfo
   if (typing !== null) return `<div class="ted">
     <textarea class="f" id="tagText" rows="3" style="min-height:0" aria-label="${esc(t)}">${esc(typing)}</textarea>
     <p class="help">Only the ${esc(t)} tag of this download${n > 1 ? `, on all ${n} items` : ""}. The profile and the file name stay the same.</p>
@@ -1045,7 +1097,8 @@ function tagEditorHtml(t, tpl, src, v, n){
     const what = isFormula(tpl) ? "a formula" : "a template";
     from = `<p class="help">Made by ${what} in the ${esc(owner.name)} profile.</p>`;
   }
-  return `<div class="ted">${v && v.error ? `<p class="err" style="font-size:14px">⚠ ${esc(v.error)}</p>` : ""}${from}
+  return `<div class="ted">${v && v.error ? `<p class="err" style="font-size:14px">⚠ ${esc(v.error)}</p>` : ""}
+    ${nfo === null || !v ? "" : `<p class="help">In the file: <b>${esc(t)}</b>. In the .nfo: ${nfo ? `<b>${nfo}</b>, ${NFO_NOTE[nfo]}` : "not used"}.</p>`}${from}
     <div class="row">${simple ? "" : `<button type="button" class="btn sm" id="tagFormula" data-id="${esc(owner.id)}">Edit ${isFormula(tpl) ? "formula" : "template"}</button>`}
       <button type="button" class="btn sm" id="tagChange">Change for this download</button>
       ${tagEdits[t] !== undefined ? `<button type="button" class="btn sm" id="tagUndo">Undo change</button>` : ""}</div></div>`;
@@ -1080,7 +1133,7 @@ function fieldsHtml(tags, data, n){
     const extra = also.length ? `<div class="help">also ${esc(also.join(", "))}</div>` : (!cur && !mixed && m.backup.length ? `<div class="help">backup for ${esc(m.backup.join(", "))}</div>` : "");
     const val = metaEdit
       ? (sv.length > 80 || sv.includes("\n") ? `<textarea class="f" data-k="${esc(k)}" rows="3">${esc(sv)}</textarea>` : `<input class="f" data-k="${esc(k)}" value="${esc(sv)}">`)
-      : `<span class="vt">${esc(asText(v)) || '<span class="muted">(empty)</span>'}</span>`;
+      : `<span class="vt" title="${niceText(k, v) !== asText(v) ? esc(`From the site: ${asText(v)}`) : ""}">${esc(niceText(k, v)) || '<span class="muted">(empty)</span>'}</span>`;
     return `<div class="trow ${isOv ? "ov" : ""}">
       <div class="tf"><button type="button" class="star ${fav ? "on" : ""}" data-fav="${esc(k)}" title="${fav ? "Remove from favorites" : "Favorite: list this field first"}">${fav ? "★" : "☆"}</button><span class="mono">${esc(k)}</span>${isOv ? ` <span class="pill hi">edited</span> <button class="linkx" data-reset="${esc(k)}">reset</button>` : ""}</div>
       <div class="tv">${val}</div>
@@ -1149,7 +1202,7 @@ function renderMeta(){
     ${files}
     ${naming ? namingHtml() : ""}
     <label class="nfo"><input type="checkbox" id="wantNfo" ${wantNfo ? "checked" : ""}> Save a .nfo next to the video</label>
-    <div class="tlhead">Tags written into the file</div>
+    <div class="tlhead">Tags written into the file${!canNfo(it) ? "" : wantNfo ? " and the .nfo" : ". The .nfo is off."}</div>
     ${list}
     <button type="button" class="mhead" id="btnMore" aria-expanded="${moreOpen}" style="width:auto;margin-top:6px"><span class="chev"></span>More</button>
     ${moreOpen ? `<div id="moreBody">
@@ -1230,8 +1283,8 @@ function pyRepr(v){
   return String(v);
 }
 function strftime(v, fmt){
-  const d = new Date(String(v).replace(" ", "T") + (/[zZ+]/.test(String(v).slice(10)) ? "" : "Z"));
-  if (isNaN(d)) return String(v);
+  const d = parseDate(v);
+  if (!d) return String(v);
   const p = n => String(n).padStart(2, "0");
   return fmt.replace(/%([YmdHMSyBb])/g, (_, c) => ({Y:d.getUTCFullYear(), m:p(d.getUTCMonth()+1), d:p(d.getUTCDate()), H:p(d.getUTCHours()), M:p(d.getUTCMinutes()), S:p(d.getUTCSeconds()), y:p(d.getUTCFullYear()%100),
     B:d.toLocaleString("en",{month:"long",timeZone:"UTC"}), b:d.toLocaleString("en",{month:"short",timeZone:"UTC"})}[c]));
@@ -1241,9 +1294,10 @@ function evalExpr(expr, meta, engine){
   const parts = splitTop(expr, ":"); if (parts.length > 1) { body = parts[0]; fmt = parts.slice(1).join(":"); }
   for (let alt of splitTop(body, "|")) {
     let conv = ""; const bang = alt.lastIndexOf("!"); if (bang > 0 && !alt.slice(bang).includes("]")) { conv = alt.slice(bang+1); alt = alt.slice(0, bang); }
-    const v = getPath(meta, alt);
+    let v = getPath(meta, alt);
+    if (engine === "yt-dlp" && alt.trim() === "date") v = DATE_FIELDS.map(f => meta[f]).find(x => x != null && x !== "");
     if (v == null || v === "" || (Array.isArray(v) && !v.length)) continue;
-    let s = fmt.startsWith("%") ? strftime(v, fmt) : (engine === "yt-dlp" && Array.isArray(v) ? v.map(asText).join(", ") : pyRepr(v));
+    let s = fmt.startsWith("%") ? strftime(v, fmt) : !fmt && !conv && isDateKey(alt.trim()) ? niceDate(v) : (engine === "yt-dlp" && Array.isArray(v) ? v.map(asText).join(", ") : pyRepr(v));
     const pad = /^([<>^]?)0?(\d+)$/.exec(fmt); if (pad) s = s.padStart(+pad[2], fmt.includes("0") ? "0" : " ");
     if (conv === "l") s = s.toLowerCase(); else if (conv === "u") s = s.toUpperCase(); else if (conv === "c") s = s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
     return s;
