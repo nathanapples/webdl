@@ -32,6 +32,18 @@ def uniq(seq, n=MAX_EACH):
 WORDS = re.compile(r"api|graphql|shoot|scene|video|clip|play|stream|m3u8|mpd|mp4|hls|dash|media|download|cdn|token|signed", re.I)
 
 
+def chunk_url(src, chunk):
+    """Address of a script chunk named inside the script at src. "./x.js" and "/x.js" resolve as
+    usual. Bundlers also list chunks from the site or asset root ("assets/js/x.js"), so a path
+    whose first folder is already part of the script's own address is joined at that folder."""
+    if chunk.startswith((".", "/")) or "/" not in chunk:
+        return urljoin(src, chunk)
+    folders = urlparse(src).path.split("/")[1:-1]
+    first = chunk.split("/", 1)[0]
+    base = folders[:folders.index(first)] if first in folders else []
+    return urljoin(src, "/" + "/".join([*base, chunk]))
+
+
 def scan_scripts(ydl_opts, page_url, scripts, host, max_files=14):
     out, seen_str, queue, done = [], [], [s for s in scripts if urlparse(s).netloc == host], []
     with yt_dlp.YoutubeDL(ydl_opts) as ydl:
@@ -47,7 +59,7 @@ def scan_scripts(ydl_opts, page_url, scripts, host, max_files=14):
                 continue
             name = src.rsplit("/", 1)[-1]
             # chunks this script loads; prefer the ones that sound like a video or shoot page
-            chunks = [urljoin(src, c) for c in re.findall(r"""["'`]((?:\./|\.\./|/)?[\w./-]*?[\w-]+\.[\w-]{6,12}\.js)["'`]""", js)]
+            chunks = [chunk_url(src, c) for c in re.findall(r"""["'`]((?:\./|\.\./|/)?[\w./-]*?[\w-]+\.[\w-]{6,12}\.js)["'`]""", js)]
             likely = [c for c in chunks if re.search(r"shoot|scene|video|play|clip|watch|media|stream|api|store|service", c, re.I)]
             for c in likely + chunks:
                 if c not in queue and c not in done and urlparse(c).netloc == host:

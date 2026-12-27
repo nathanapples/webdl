@@ -56,9 +56,10 @@ JOBS_FILE = CONFIG / "jobs.json"
 PROFILES_FILE = CONFIG / "profiles.json"
 GDL_CONF = CONFIG / "gallery-dl.conf"
 LOG_DIR = CONFIG / "logs"
+ADDONS = CONFIG / "plugins" / "yt_dlp_plugins" / "extractor"   # yt-dlp's own plugin layout
 LOG_FILE = LOG_DIR / "webdl.log"
 
-for d in (CONFIG, DOWNLOADS, VENVS, COOKIES, RUN_DIR, LOG_DIR):
+for d in (CONFIG, DOWNLOADS, VENVS, COOKIES, RUN_DIR, LOG_DIR, ADDONS):
     d.mkdir(parents=True, exist_ok=True)
 
 # The app used to be called webui-dl: carry its activity log over to the new name.
@@ -953,6 +954,50 @@ async def put_cookie(name: str, req: TextBody):
 @app.delete("/api/cookies/{name}")
 async def delete_cookie(name: str):
     cookie_path(name).unlink()
+    return {"ok": True}
+
+
+# --------------------------------------------------------------------------- yt-dlp add-ons
+ADDON_RE = r"[A-Za-z][A-Za-z0-9_]{0,63}"   # must be importable as a Python module
+
+
+def addon_path(name: str) -> Path:
+    if not re.fullmatch(ADDON_RE, name):
+        raise HTTPException(400, "An add-on's file name may only contain letters, numbers and underscores")
+    return ADDONS / f"{name}.py"
+
+
+def addon_summary(p: Path) -> dict:
+    text = p.read_text(errors="replace")
+    return {"name": p.stem, "extractors": re.findall(r"^class (\w+)IE\b", text, re.M), "modified": p.stat().st_mtime}
+
+
+@app.get("/api/addons")
+async def list_addons():
+    return [addon_summary(p) for p in sorted(ADDONS.glob("*.py"))]
+
+
+@app.put("/api/addons/{name}")
+async def put_addon(name: str, req: TextBody):
+    p = addon_path(name)
+    try:
+        compile(req.content, p.name, "exec")
+    except (SyntaxError, ValueError) as e:
+        raise HTTPException(400, f"This is not a working Python file: {e}")
+    if not re.search(r"^class \w+IE\b", req.content, re.M):
+        raise HTTPException(400, "No yt-dlp extractor found in this file")
+    write_private(p, req.content)
+    applog(f"Saved yt-dlp add-on: {name}")
+    return addon_summary(p)
+
+
+@app.delete("/api/addons/{name}")
+async def delete_addon(name: str):
+    p = addon_path(name)
+    if not p.exists():
+        raise HTTPException(404, f"Add-on '{name}' not found")
+    p.unlink()
+    applog(f"Removed yt-dlp add-on: {name}")
     return {"ok": True}
 
 
