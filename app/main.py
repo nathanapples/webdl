@@ -27,6 +27,7 @@ from urllib.parse import urlparse
 from fastapi import FastAPI, Form, HTTPException, Request
 
 from . import nfo as nfo_mod
+from .urltools import mask_keys
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -151,7 +152,7 @@ def _log_add(text: str, level: str):
 
 
 def applog(msg: str, level: str = "info"):
-    for part in str(msg).splitlines() or [""]:
+    for part in mask_keys(str(msg)).splitlines() or [""]:
         line = f"{time.strftime('%Y-%m-%d %H:%M:%S')} [{level}] {part}"
         _log_add(line, level)
         try:
@@ -969,7 +970,7 @@ def addon_path(name: str) -> Path:
 
 def addon_summary(p: Path) -> dict:
     text = p.read_text(errors="replace")
-    return {"name": p.stem, "extractors": re.findall(r"^class (\w+)IE\b", text, re.M), "modified": p.stat().st_mtime}
+    return {"name": p.stem, "extractors": re.findall(r"^class ([A-Za-z]\w*)IE\b", text, re.M), "modified": p.stat().st_mtime}
 
 
 @app.get("/api/addons")
@@ -1461,6 +1462,8 @@ async def preview(req: DLReq):
                 for k in ("raw", "raw_common", "meta", "common"):
                     if isinstance(obj.get(k), dict):
                         obj[k] = scrub(obj[k])
+                    if obj.get(k):
+                        obj[k] = json.loads(mask_keys(json.dumps(obj[k], default=str)))
             res["profile"] = ctx["profile"]
             res["auto_profile"] = ctx["auto_profile"]
             res["profile_fields"] = list(ctx["templates"])
@@ -1468,6 +1471,7 @@ async def preview(req: DLReq):
             res["log"] = [f"--- {eng} ---", *res.get("log", [])]
             if errors:
                 res["log"] = [*(l for e in logs for l in (f"--- {e} (failed) ---", *logs[e])), *res["log"]]
+            res["log"] = [mask_keys(l) for l in res["log"]]
             applog(f"Preview: {ctx['url']} ({eng}, {res.get('count', 0)} item(s)"
                    f"{', profile: ' + ctx['profile']['name'] if ctx['profile'] else ''})")
             if ctx.get("debug"):
@@ -1479,6 +1483,7 @@ async def preview(req: DLReq):
         except RuntimeError as e:
             errors[eng], logs[eng] = str(e), []
     log = [l for e in logs for l in (f"--- {e} ---", *logs[e])]
+    log = [mask_keys(l) for l in log]
     applog(f"Preview failed: {ctx['url']}", "error")
     for e, msg in errors.items():
         applog(f"{e}: {msg}", "error")
@@ -1538,7 +1543,7 @@ def load_jobs():
 
 
 def job_log(job, line):
-    job["log"].append(line)
+    job["log"].append(mask_keys(line))
     if len(job["log"]) > 500:
         job["log"] = job["log"][-500:]
 
@@ -1592,7 +1597,7 @@ async def execute(job: dict, ctx: dict, engine: str) -> int:
                     job["files"] = job.get("files", 0) + 1
                 if line.startswith("[download] Destination:"):
                     job["files"] = job.get("files", 0) + 1
-                job["status_line"] = rel(line) or line
+                job["status_line"] = mask_keys(rel(line) or line)
                 job_log(job, line)
                 # ffmpeg banners from exec post-processors in gallery-dl.conf: keep them out of
                 # the activity log (the job's own log still has them), show one line instead.
