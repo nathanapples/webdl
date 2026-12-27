@@ -124,6 +124,7 @@ pre{font:12px/1.45 var(--mono);background:rgba(0,0,0,.28);border:1px solid var(-
 [aria-expanded=true] > .chev{transform:translateY(2px) rotate(225deg)}
 .ted{padding:2px 0 12px 122px;display:flex;flex-direction:column;gap:10px}
 .ted p{margin:0}
+.ted .from,.ted .from *,.ted .btn,.star,.tsel,.linkx{-webkit-user-select:none;user-select:none}  /* controls stay out of copied metadata */
 .ted .from{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted)}
 .ted .from select{width:auto;min-width:0;max-width:260px;padding:5px 8px;font-size:14px}
 .tempty{font-size:14px;color:var(--muted);margin:10px 0 0}
@@ -1163,7 +1164,7 @@ function renderMeta(){
     ${moreOpen ? `<div id="moreBody">
       ${sec("fields", "All fields from the site", () => fieldsHtml(tags, data, n))}
       ${sec("files", "Other files written", () => also)}
-      ${sec("raw", `Raw metadata${n > 1 ? ` for item ${metaItem+1}` : ""}`, () => `<pre>${raw ? esc(JSON.stringify(raw, null, 2)) : "Raw data is kept for the first 20 items only."}</pre>`)}
+      ${sec("raw", `Raw metadata${n > 1 ? ` for item ${metaItem+1}` : ""}`, () => `<pre id="rawMeta">${raw ? esc(JSON.stringify(raw, null, 2)) : "Raw data is kept for the first 20 items only."}</pre>`)}
       <div><button type="button" class="mhead" onclick="${toProfile}editProfile('default')"><span>Edit the Default profile</span></button></div>
     </div>` : ""}`;
 
@@ -1201,6 +1202,26 @@ function setField(k, s, force=false){
   if (!force && JSON.stringify(v)===JSON.stringify(src[k])) delete overrides[k]; else overrides[k] = v;
   renderMeta();
 }
+/* Ctrl+A / Cmd+A after clicking in the metadata panel: select the raw metadata or the list of all fields
+   if that is what was clicked, otherwise the file's tags. Text boxes and the rest of the page keep the normal behaviour.
+   The click is remembered by name because renderMeta() replaces the clicked element. */
+const SEL_BOX = {raw: "#rawMeta", fields: "#metabody .ttable", tags: "#metabody .tl"};
+let selArea = null;  // a key of SEL_BOX, or null outside the panel
+function noteSelArea(e){
+  const el = e.target.closest && e.target.closest("#metapanel") ? e.target : null;
+  const sec = el && el.closest("#moreBody > div"), head = sec && sec.querySelector("[data-sec]");
+  selArea = !el ? null : head && SEL_BOX[head.dataset.sec] ? head.dataset.sec : "tags";
+}
+document.addEventListener("pointerdown", noteSelArea, true);
+document.addEventListener("focusin", noteSelArea, true);
+document.addEventListener("keydown", e => {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== "a" || !selArea) return;
+  if (e.target.matches("input:not([type=checkbox]),textarea,select")) return;
+  const box = $(SEL_BOX[selArea]) || $(SEL_BOX.tags) || $("#metabody");
+  if (!box.getClientRects().length || !box.textContent.trim()) return;
+  e.preventDefault();
+  window.getSelection().selectAllChildren(box);
+});
 async function go(){
   const url = $("#url").value.trim(); if (!url) return toast("Paste a link first");
   const a = document.activeElement; if (a && a.dataset && a.dataset.k) a.dispatchEvent(new Event("change"));
