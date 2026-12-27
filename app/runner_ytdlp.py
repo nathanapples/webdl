@@ -61,6 +61,7 @@ def coerce(ov):
 
 
 EMBED_TAGS = {}   # profile's "file tag = template" lines, set from the spec
+TAG_EDITS = {}    # file tags typed in by hand; written as they are, also when empty
 SOURCE_URL = ""
 
 
@@ -111,6 +112,8 @@ def effective(info, templates, overrides):
         value = render(tmpl, ctx).strip()
         if value and value not in ("None", "[]"):
             out[f"meta_{tag}"] = value
+    for tag, value in TAG_EDITS.items():
+        out[f"meta_{tag}"] = value
     return out
 
 
@@ -254,9 +257,10 @@ def preview(spec, opts):
 
 
 def main():
-    global EMBED_TAGS, SOURCE_URL
+    global EMBED_TAGS, TAG_EDITS, SOURCE_URL
     spec = json.load(sys.stdin)
     EMBED_TAGS = spec.get("embed_tags") or {}
+    TAG_EDITS = spec.get("tag_edits") or {}
     SOURCE_URL = spec.get("url") or ""
     opts = yt_dlp.parse_options([*spec.get("args", []), spec["url"]]).ydl_opts
     if spec["mode"] == "preview":

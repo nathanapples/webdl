@@ -4,8 +4,8 @@
 
 A small self-hosted web UI for downloading from the web with gallery-dl and yt-dlp, in the spirit of gallery-dl-server, with:
 
-- **Metadata preview before download.** Turn on **Metadata** and paste a link: it reads the metadata (without downloading) and shows every field that will be used, plus the final file name for yt-dlp.
-- **Metadata overrides.** Edit any field or add new ones (title, artist, album, tags, date…). Overrides apply to every item in a gallery or playlist.
+- **Metadata preview before download.** Turn on **Metadata** and paste a link: it reads the metadata (without downloading) and shows where the file will be saved and one row per tag that will be written into it, with the fields each tag comes from. Tap a row to pick another field or to change that tag for this download only.
+- **Metadata overrides.** Under **More › All fields**, edit any field or add new ones (title, artist, album, tags, date…). Overrides apply to every item in a gallery or playlist.
   - yt-dlp: overrides go into the info dict before the file name is built and before `--embed-metadata` runs, so they change both the file name and the embedded tags.
   - gallery-dl: overrides are passed as `keywords`, so they appear in the sidecar `.json` and in any `{field}` used by your filename/directory formats.
 - **Cookies from the UI.** Paste or upload a Netscape `cookies.txt` or a JSON export (Cookie-Editor style, converted automatically). All saved cookie files are used automatically.
@@ -89,8 +89,8 @@ yt-dlp downloads use yt-dlp's own `--embed-metadata` tags (title, artist, date, 
 
 - **Sites**: domains such as `example.com` (subdomains included), or `re:` followed by a regex for the whole link
 - **Engine**
-- **Info fields** and **User field**: which fields the Metadata panel lists, and which one is "Posted by"
-- **Metadata**: `field = value` lines; `{field}` or `{a|b}` pull from the link's own metadata
+- **Info fields** and **User field**: which fields come first under **Metadata › More › All fields**, and which one is who posted it
+- **Metadata**: `field = value` lines; `{field}` or `{a|b}` pull from the link's own metadata. gallery-dl formulas work too, in the tags as well: start the value with `\fF` followed by a space, for example `keywords = \fF {", ".join(tags + topics)}`
 - **Tags** written into video/audio files, as `tag = template` lines (an empty value turns a Default tag off)
 - **gallery-dl options**: any JSON in the same format as `gallery-dl.conf`
 - **yt-dlp** extra arguments and output template
@@ -99,7 +99,7 @@ yt-dlp downloads use yt-dlp's own `--embed-metadata` tags (title, artist, date, 
 
 ## Where files are saved
 
-Open **Metadata**, then **Saved to › Edit** to build the folder and file name by dragging fields from the current link (tap to add on a phone). `/ folder` starts a new folder; the extension is added for you. You can also paste a pattern such as `{category}/{uploader}/{title}`, where `{a|b}` uses the first field that exists, `{date:%Y-%m-%d}` formats a date and `{title[:100]}` shortens.
+Open **Metadata**, then press **Edit** next to the file name to build the folder and file name by dragging fields from the current link (tap to add on a phone). `/ folder` starts a new folder; the extension is added for you. You can also paste a pattern such as `{category}/{uploader}/{title}`, where `{a|b}` uses the first field that exists, `{date:%Y-%m-%d}` formats a date and `{title[:100]}` shortens.
 
 - Saved to a **site profile**, the pattern always wins for that site.
 - Saved to the **Default profile**, it applies to every site that has no naming of its own (site rules in your gallery-dl config still win; the builder tells you when that happens).
@@ -119,7 +119,8 @@ Engine **Auto** tries gallery-dl first, then yt-dlp. When gallery-dl hands a lin
 
 | Method | Path | Purpose |
 |---|---|---|
-| POST | `/api/preview` | `{url, profile, engine, cookie, overrides, extra_args}` returns metadata and save path |
+| POST | `/api/preview` | `{url, profile, engine, cookie, overrides, tag_edits, extra_args}` returns metadata and save path |
+| POST | `/api/render` | `{meta, tags, metadata}` returns what gallery-dl templates and formulas produce |
 | GET/PUT/DELETE | `/api/profiles/{id}` | manage profiles (`/api/profiles/import`, `/api/profiles/export`) |
 | POST | `/api/jobs` | queue a download (same body) |
 | GET | `/api/jobs`, `/api/jobs/{id}` | list / detail with log |
