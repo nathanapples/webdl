@@ -11,6 +11,7 @@ Configuration comes from environment variables set by webdl:
 Rules:
   * a tag whose value comes out empty is skipped (nothing like "None" is written)
   * lists such as tags are written as "a, b, c"
+  * dates are written as 2026-11-20 unless the template has its own format
   * the file's modification time is kept
 """
 import json
@@ -24,6 +25,7 @@ EMBED_TAGS = json.loads(os.environ.get("WEBUI_EMBED_TAGS") or "{}")
 MEDIA_EXT = tuple(json.loads(os.environ.get("WEBUI_MEDIA_EXT") or "[]"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from urltools import clean_url  # noqa: E402
+import dates  # noqa: E402
 
 SOURCE_URL = clean_url(os.environ.get("WEBUI_SOURCE_URL", ""))
 WRITE_NFO = os.environ.get("WEBUI_WRITE_NFO", "")   # "", "performer", "studio" or "none"
@@ -46,7 +48,7 @@ def _prepare(kwdict):
     for k, v in kwdict.items():
         if isinstance(v, list) and v and all(isinstance(x, _SIMPLE) for x in v):
             v = JoinedList(v)
-        data[k] = v
+        data[k] = dates.wrap(k, v)
     data.setdefault("source_url", SOURCE_URL)
     return data
 

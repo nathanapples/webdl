@@ -17,6 +17,7 @@ import os
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import yt_dlp
+import dates
 from urltools import clean_url
 from yt_dlp.postprocessor.common import PostProcessor
 
@@ -25,19 +26,25 @@ INT_FIELDS = {"track_number", "disc_number", "release_year", "season_number", "e
 EMBED_FIELDS = ("title", "artist", "album", "album_artist", "genre", "date", "description",
                 "comment", "track", "composer", "synopsis")
 SIMPLE = (str, int, float, bool, type(None))
+DATE_FIELDS = ("date", "upload_date", "release_date", "timestamp")   # {date}: the first that exists
 TPL = re.compile(r"\{([^{}]+)\}")
 
 
 def render(tpl, info):
-    """Small template language matching gallery-dl's basics: {field} and {a|b|c} fallbacks."""
+    """Small template language matching gallery-dl's basics: {field}, {a|b|c} fallbacks and
+    {date:%Y-%m-%d}. A date without a format comes out as 2026-11-20."""
     if not isinstance(tpl, str):
         return tpl
     s = tpl.replace("{{", "\x00").replace("}}", "\x01")
 
     def rep(m):
-        for name in m.group(1).split("|"):
-            v = info.get(name.strip())
-            if v not in (None, "", []):
+        names, _, fmt = m.group(1).partition(":%")
+        for name in names.split("|"):
+            name = name.strip()
+            v = next((info[k] for k in (DATE_FIELDS if name == "date" else (name,)) if info.get(k) not in (None, "", [])), None)
+            if v is not None:
+                if fmt or dates.is_date_key(name):
+                    return dates.show(v, fmt and "%" + fmt)
                 return ", ".join(map(str, v)) if isinstance(v, list) else str(v)
         return ""
 
@@ -47,6 +54,8 @@ def render(tpl, info):
 def coerce(ov):
     out = {}
     for k, v in (ov or {}).items():
+        if k in ("upload_date", "release_date") and dates.parse(v):
+            v = dates.show(v, "%Y%m%d")   # yt-dlp's own form, which its file name formats need
         if k in LIST_FIELDS and isinstance(v, str):
             v = [x.strip() for x in v.split(",") if x.strip()]
         elif k in INT_FIELDS and isinstance(v, str) and v.strip().isdigit():
@@ -56,7 +65,7 @@ def coerce(ov):
         if k in EMBED_FIELDS:
             out[f"meta_{k}"] = ", ".join(map(str, v)) if isinstance(v, list) else v
         if k in ("upload_date", "release_date"):
-            out["meta_date"] = v
+            out["meta_date"] = dates.show(v)
     return out
 
 
@@ -107,8 +116,12 @@ def effective(info, templates, overrides):
     tags = ctx.get("tags")
     if tags and "meta_keywords" not in info:
         out["meta_keywords"] = ", ".join(map(str, tags)) if isinstance(tags, (list, tuple)) else str(tags)
+    if ctx.get("upload_date") and not info.get("meta_date"):   # yt-dlp itself would write 20261120
+        out.setdefault("meta_date", dates.show(ctx["upload_date"]))
     # The profile's file tags. A value that comes out empty leaves yt-dlp's own tag alone.
     for tag, tmpl in EMBED_TAGS.items():
+        if str(tmpl).startswith("\f"):   # a gallery-dl formula, which can't be worked out here
+            continue
         value = render(tmpl, ctx).strip()
         if value and value not in ("None", "[]"):
             out[f"meta_{tag}"] = value

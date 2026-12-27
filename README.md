@@ -4,7 +4,7 @@
 
 A small self-hosted web UI for downloading from the web with gallery-dl and yt-dlp, in the spirit of gallery-dl-server, with:
 
-- **Metadata preview before download.** Turn on **Metadata** and paste a link: it reads the metadata (without downloading) and shows where the file will be saved and one row per tag that will be written into it, with the fields each tag comes from. Tap a row to pick another field or to change that tag for this download only.
+- **Metadata preview before download.** Turn on **Metadata** and paste a link: it reads the metadata (without downloading) and shows where the file will be saved and one row per tag that will be written into it, with the fields each tag comes from. Tap a row to pick another field or to change that tag for this download only. Each row also names the .nfo field the tag ends up in. Dates come out as `2026-11-20` however a site gives them; a format in a template, such as `{date:%d.%m.%Y}`, wins.
 - **Metadata overrides.** Under **More › All fields**, edit any field or add new ones (title, artist, album, tags, date…). Overrides apply to every item in a gallery or playlist.
   - yt-dlp: overrides go into the info dict before the file name is built and before `--embed-metadata` runs, so they change both the file name and the embedded tags.
   - gallery-dl: overrides are passed as `keywords`, so they appear in the sidecar `.json` and in any `{field}` used by your filename/directory formats.

@@ -27,6 +27,7 @@ from urllib.parse import urlparse
 from fastapi import FastAPI, Form, HTTPException, Request
 
 from . import nfo as nfo_mod
+from .dates import is_date_key
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -987,12 +988,14 @@ def split_pattern(pattern: str) -> list[str]:
 
 
 def gdl_naming(pattern: str) -> tuple[list[str], str]:
-    parts = split_pattern(pattern)
+    # gallery-dl's {date} is a full date and time; without a format in the pattern, use just the day.
+    parts = split_pattern(pattern.replace("{date}", "{date:%Y-%m-%d}"))
     return parts[:-1], (parts[-1] if parts else "{filename}") + ".{extension}"
 
 
 def to_ytdlp_template(pattern: str) -> str:
-    """{a|b} -> %(a,b)s, {date:%Y-%m-%d} -> %(date>%Y-%m-%d)s, {x[0]} -> %(x.0)s, {x[:50]} -> %(x.:50)s."""
+    """{a|b} -> %(a,b)s, {date:%Y-%m-%d} -> %(date>%Y-%m-%d)s, {x[0]} -> %(x.0)s, {x[:50]} -> %(x.:50)s.
+    Date fields without a format get %Y-%m-%d."""
     def field(expr):
         body, _, fmt = expr.partition(":") if not re.match(r"^[^|]*\[[^\]]*:", expr) else (expr, "", "")
         alts = []
@@ -1002,6 +1005,8 @@ def to_ytdlp_template(pattern: str) -> str:
             alt = re.sub(r"\[(-?\d+)\]", r".\1", alt)
             alt = re.sub(r"\[['\"]?([^\]'\"]+)['\"]?\]", r".\1", alt)
             alts.append(alt)
+        if not fmt and all(is_date_key(a) for a in alts):
+            fmt = "%Y-%m-%d"
         if fmt and fmt.startswith("%") and alts:
             alts = ["upload_date" if a == "date" else a for a in alts]
             return f"%({','.join(alts)}>{fmt})s"
@@ -1418,6 +1423,7 @@ async def preview(req: DLReq):
                         obj[k] = scrub(obj[k])
             res["profile"] = ctx["profile"]
             res["auto_profile"] = ctx["auto_profile"]
+            res["nfo_artist_as"] = ctx["settings"].get("nfo_artist_as", "performer")
             res["profile_fields"] = list(ctx["templates"])
             res["warnings"] = ctx["warnings"] + res.get("warnings", [])
             res["log"] = [f"--- {eng} ---", *res.get("log", [])]
