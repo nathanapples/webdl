@@ -98,9 +98,9 @@ yt-dlp downloads use yt-dlp's own `--embed-metadata` tags (title, artist, date, 
 - **Tags** written into video/audio files, as `tag = template` lines (an empty value turns a Default tag off)
 - **gallery-dl options**: any JSON in the same format as `gallery-dl.conf`
 - **yt-dlp** extra arguments and output template
-- **Needs yt-dlp add-ons**: see [yt-dlp add-ons](#yt-dlp-add-ons)
+- **yt-dlp add-on file**, for a site neither engine supports: see [yt-dlp add-ons](#yt-dlp-add-ons)
 
-**Import file** and **Paste text** accept a profiles export, a single profile, a list of profiles, or a whole `gallery-dl.conf`. **Export** downloads everything as one JSON file. No site profiles ship with the app; profiles, cookies and your gallery-dl config live only in the `/config` folder.
+**Import files** and **Paste text** accept a profiles export, a single profile, a list of profiles, or a whole `gallery-dl.conf`. **Export** downloads everything as one JSON file. No site profiles ship with the app; profiles, cookies and your gallery-dl config live only in the `/config` folder.
 
 ## Where files are saved
 
@@ -122,9 +122,11 @@ Engine **Auto** tries gallery-dl first, then yt-dlp. When gallery-dl hands a lin
 
 ### yt-dlp add-ons
 
-For a site yt-dlp doesn't support, you can add your own [yt-dlp extractor plugin](https://github.com/yt-dlp/yt-dlp#developing-plugins): Settings > Profiles > yt-dlp add-ons > **Add file**. Files are kept in `/config/plugins/yt_dlp_plugins/extractor`, and used for metadata and downloads from the next link on, with your saved cookies. An add-on is Python code that runs on your server, so only add ones you trust.
+A profile can have two files: its settings (JSON) and a yt-dlp add-on (Python), for a site neither engine supports. The add-on is a [yt-dlp extractor plugin](https://github.com/yt-dlp/yt-dlp#developing-plugins). Pick both files under Settings > Profiles > **Import files**, or edit a profile and press **Add file**. An add-on imported by itself goes to the profile whose site it mentions. Deleting a profile deletes its add-on too, unless another profile uses it.
 
-A profile can say which add-ons it needs: tick them under **Needs yt-dlp add-ons**, or set `"addons": ["example"]` (the file name without `.py`) in the profile's text. The app then warns you when one isn't installed: in the profile list, when you import or save the profile, and when you preview or download a link that uses it. A profile file only names its add-ons, so share the add-on file along with it.
+Add-ons are kept in `/config/plugins/yt_dlp_plugins/extractor`, and used for metadata and downloads from the next link on, with your saved cookies. An add-on is Python code that runs on your server, so only add ones you trust. In a profile's text, `"addons": ["example"]` names its file without `.py`. Exported profiles only name their add-ons; tap the file name in the profile to download the add-on itself.
+
+The app warns you when a profile's add-on isn't installed, and when a profile without one is for a site that neither gallery-dl nor yt-dlp has support for. The second is a good guess, not a certainty: yt-dlp can read some sites it has no specific support for, and being supported doesn't mean every page of a site works. **Ignore** turns it off for that profile.
 
 ## API
 
@@ -139,7 +141,8 @@ A profile can say which add-ons it needs: tick them under **Needs yt-dlp add-ons
 | GET/PUT/DELETE | `/api/cookies/{name}` | manage cookie sets |
 | GET | `/api/engines/{tool}` | installed / latest / available versions |
 | POST | `/api/engines/{tool}/install` | `{version: "latest" \| "nightly" \| "x.y.z"}` |
-| GET/PUT/DELETE | `/api/addons/{name}` | manage yt-dlp add-ons (`{content}`) |
+| GET/PUT/DELETE | `/api/addons/{name}` | manage yt-dlp add-ons (`{content}`; `?profile=id` adds it to a profile) |
+| POST | `/api/support` | `{match: ["example.com"]}` returns the sites neither engine supports |
 | POST | `/q` or `/gallery-dl/q` | form field `url`, gallery-dl-server compatible quick queue |
 
 ## Security
