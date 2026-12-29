@@ -100,7 +100,7 @@ yt-dlp downloads use yt-dlp's own `--embed-metadata` tags (title, artist, date, 
 - **yt-dlp** extra arguments and output template
 - **yt-dlp add-on file**, for a site neither engine supports: see [yt-dlp add-ons](#yt-dlp-add-ons)
 
-**Import files** and **Paste text** accept a profiles export, a single profile, a list of profiles, or a whole `gallery-dl.conf`. **Export** downloads everything as one JSON file. No site profiles ship with the app; profiles, cookies and your gallery-dl config live only in the `/config` folder.
+Under Settings > Profiles, tap a profile and its text opens right there, ready to edit; **Form** shows the same profile as separate boxes. The text lists only what is set. To add one, press **New profile** and type or paste it, or use **Import files**. Both accept a profiles export, a single profile, a list of profiles, or a whole `gallery-dl.conf`. **Export all** downloads everything as one JSON file. No site profiles ship with the app; profiles, cookies and your gallery-dl config live only in the `/config` folder.
 
 ## Where files are saved
 
@@ -122,7 +122,7 @@ Engine **Auto** tries gallery-dl first, then yt-dlp. When gallery-dl hands a lin
 
 ### yt-dlp add-ons
 
-A profile can have two files: its settings (JSON) and a yt-dlp add-on (Python), for a site neither engine supports. The add-on is a [yt-dlp extractor plugin](https://github.com/yt-dlp/yt-dlp#developing-plugins). Pick both files under Settings > Profiles > **Import files**, or edit a profile and press **Add file**. An add-on imported by itself goes to the profile whose site it mentions. Deleting a profile deletes its add-on too, unless another profile uses it.
+A profile can have two files: its settings (JSON) and a yt-dlp add-on (Python), for a site neither engine supports. The add-on is a [yt-dlp extractor plugin](https://github.com/yt-dlp/yt-dlp#developing-plugins). Pick both files under Settings > Profiles > **Import files**, or tap a profile and press **Add file**. An add-on imported by itself goes to the profile whose site it mentions. Deleting a profile deletes its add-on too, unless another profile uses it.
 
 Add-ons are kept in `/config/plugins/yt_dlp_plugins/extractor`, and used for metadata and downloads from the next link on, with your saved cookies. An add-on is Python code that runs on your server, so only add ones you trust. In a profile's text, `"addons": ["example"]` names its file without `.py`. Exported profiles only name their add-ons; tap the file name in the profile to download the add-on itself.
 
