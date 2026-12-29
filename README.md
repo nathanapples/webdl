@@ -48,6 +48,8 @@ Everything the app keeps (engines, cookies, settings, job history) lives in the 
 
 To update the app: `docker compose pull && docker compose up -d`. gallery-dl and yt-dlp are updated from the Engines tab, no image update needed.
 
+`latest` is always the newest build. To stay on one version, use its number as the image tag instead, such as `ghcr.io/nathanapples/webdl:0.3.0`, or `:0.3` to get only fixes to 0.3. Versions and what changed in each are on the [releases page](https://github.com/nathanapples/webdl/releases). The version you are running is at the bottom of the app.
+
 ### Moving from webui-dl
 
 This app used to be called webui-dl, and `ghcr.io/nathanapples/webui-dl` no longer gets updates. To move:
@@ -61,6 +63,8 @@ Settings, cookies, profiles, engines and job history carry over.
 ## Development
 
 The GitHub Action in `.github/workflows/docker.yml` builds and publishes `ghcr.io/nathanapples/webdl` (amd64 and arm64) on every push to `main`.
+
+To release a version, change the number in `app/VERSION` and merge it to `main`. The same build then also publishes the image as `:x.y.z` and `:x.y`, and creates the `vx.y.z` git tag and GitHub release. Pushes that leave the number alone only update `latest`.
 
 Run without Docker:
 
