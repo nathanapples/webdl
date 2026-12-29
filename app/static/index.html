@@ -295,12 +295,12 @@ ul.plain{margin:0;padding-left:18px;font-size:14px}
 
     <div class="tab on" id="t-profiles">
       <div id="plist-wrap">
-        <p class="help" style="margin-top:0">The Default profile applies to every download. A site profile is picked automatically when a link matches its sites and adds to or overrides the Default. Profiles are stored only in your config folder.</p>
+        <p class="help" style="margin-top:0">The Default profile applies to every download. A site profile is picked automatically when a link matches its sites and adds to or overrides the Default. A profile can have two files: its settings and, for a site that gallery-dl and yt-dlp don't support, a yt-dlp add-on. You can import both at once. Profiles are stored only in your config folder.</p>
         <div class="list" id="plist"></div>
         <div class="row" style="margin-top:12px">
           <button class="btn solid" onclick="editProfile()">New profile</button>
           <button class="btn" id="btnPaste">Paste text</button>
-          <label class="btn" style="cursor:pointer">Import file<input type="file" id="pimport" accept=".json,.conf,.txt,application/json,text/plain" hidden></label>
+          <label class="btn" style="cursor:pointer">Import files<input type="file" id="pimport" multiple hidden></label>
           <a class="btn" href="api/profiles/export">Export</a>
         </div>
         <div id="pastebox" hidden>
@@ -309,10 +309,6 @@ ul.plain{margin:0;padding-left:18px;font-size:14px}
           <p class="help">Profiles with the same name are replaced; others are added.</p>
           <div class="row" style="margin-top:10px"><button class="btn solid" id="btnPasteImport">Import</button><button class="btn" id="btnPasteCancel">Cancel</button></div>
         </div>
-        <label class="l" style="margin-top:22px">yt-dlp add-ons</label>
-        <p class="help">Python files that teach yt-dlp a new site. They run on your server, so only add ones you trust. Adding a file with the same name replaces it.</p>
-        <div class="list" id="addonlist"></div>
-        <div class="row" style="margin-top:10px"><button class="btn" type="button" onclick="pickAddon()">Add file</button></div>
         <input type="file" id="addonfile" hidden>
       </div>
 
@@ -332,6 +328,13 @@ ul.plain{margin:0;padding-left:18px;font-size:14px}
             <div><label class="l">User field</label><input class="f mono" id="p_userfield" placeholder="author"></div>
           </div>
           <p class="help">Sites match the domain and its subdomains. Use <span class="mono">re:</span> for a regex on the whole link.</p>
+          <div id="p_addons_box">
+            <div id="p_unsup"></div>
+            <label class="l">yt-dlp add-on file (only if the site needs one)</label>
+            <div id="p_addons"></div>
+            <p class="help">A Python file that teaches yt-dlp this site. It runs on your server, so only add one you trust.</p>
+            <label class="ck" style="margin-top:8px"><input type="checkbox" id="p_check"> Warn me if a site here isn't supported</label>
+          </div>
           <label class="l">Metadata</label>
           <textarea class="f" id="p_metadata" rows="4" placeholder="album = My collection&#10;title = {title|description}"></textarea>
           <p class="help">One per line: <span class="mono">field = value</span>. <span class="mono">{field}</span> pulls from the link's metadata, <span class="mono">{a|b}</span> uses the first that exists. Lines starting with <span class="mono">\fF</span> or <span class="mono">\fE</span> are gallery-dl formulas.</p>
@@ -352,11 +355,6 @@ ul.plain{margin:0;padding-left:18px;font-size:14px}
           <div class="grid2">
             <div><label class="l">yt-dlp extra arguments</label><input class="f mono" id="p_ytargs" placeholder="-f bestaudio -x"></div>
             <div><label class="l">yt-dlp output template</label><input class="f mono" id="p_ytout" placeholder="(use the Default profile's)"></div>
-          </div>
-          <div id="p_addons_box">
-            <label class="l">Needs yt-dlp add-ons</label>
-            <div class="row" id="p_addons" style="gap:6px 18px"></div>
-            <p class="help">You get a warning when a ticked add-on isn't installed.</p>
           </div>
           <label class="l">Notes</label><input class="f" id="p_notes">
         </div>
@@ -472,7 +470,7 @@ const hostOf = u => { try { return new URL(u).hostname.replace(/^www\./,""); } c
 const siteOf = h => (!h || /^[\d.]+$/.test(h) || h.includes(":") || h.split(".").length <= 2) ? h : h.split(".").slice(-2).join(".");
 
 /* ---------- state ---------- */
-let profiles = [], cookies = [], addons = null;  // addons: the installed yt-dlp add-ons, null until known
+let profiles = [], cookies = [], support = {}, addons = null;  // addons: the installed yt-dlp add-ons, null until known
 let preview = null, previewErr = null, previewing = false, original = {}, overrides = {};
 let tagEdits = {}, sentEdits = "{}";  // tags typed in for this download; the field edits the preview was made with
 let pvTimer = null, pvSeq = 0, pvStale = false, activeJobs = 0;
@@ -700,7 +698,7 @@ function renderProfPanel(){
   $("#profile").options[0].textContent = url && sel === "auto" ? `Auto: ${p ? p.name : "Default"}` : "Auto-detect";
   $("#profinfo").textContent = url ? "" : "Paste a link to see its metadata.";
   $("#profinfo").hidden = !!url;
-  $("#profneed").innerHTML = url ? missingNote(p) : "";
+  $("#profneed").innerHTML = url ? profNote(p) : "";
   $("#profbtns").innerHTML = !p && url && sel !== "-"
     ? `<button class="btn sm" type="button" title="Create a profile for ${esc(host)}" onclick="newProfileForUrl()">Create</button>`
     : `<button class="btn sm" type="button" title="Edit the ${esc(p ? p.name : "Default")} profile" onclick="${toProfile}editProfile('${esc(p ? p.id : "default")}')">Edit</button>`;
@@ -1121,7 +1119,8 @@ function renderMeta(){
   renderProfPanel(); renderSummary();
   const body = $("#metabody");
   if (previewing) { body.innerHTML = `<p class="muted"><span class="spin"></span> Reading metadata…</p>`; return; }
-  if (!preview) { body.innerHTML = previewErr ? `<p class="err">⚠ ${esc(previewErr.message)} (see Log)</p>` : ""; return; }
+  if (!preview) { const site = previewErr && previewErr.data && previewErr.data.unsupported;
+    body.innerHTML = previewErr ? `<p class="err">⚠ ${esc(previewErr.message)} (see Log)</p>${site && !profText(activeProfile().p) ? `<p class="need">${unsupText([site])}</p>` : ""}` : ""; return; }
   const r = preview, items = r.items || [], it = curItem(), n = items.length;
   const data = rowData();
 
@@ -1417,7 +1416,7 @@ setInterval(loadJobs, 2500);
 
 /* ---------- profiles ---------- */
 let editing = null, editMode = "form";
-const EMPTY_PROFILE = {name:"",match:[],engine:"auto",metadata:{},embed_tags:{},fields:[],user_field:"",naming:{},gallery_dl:{},ytdlp_args:"",ytdlp_output:"",notes:"",addons:[]};
+const EMPTY_PROFILE = {name:"",match:[],engine:"auto",metadata:{},embed_tags:{},fields:[],user_field:"",naming:{},gallery_dl:{},ytdlp_args:"",ytdlp_output:"",notes:"",addons:[],addon_check:true};
 // A gallery-dl formula starts with a form feed, which is invisible and lost when a line is trimmed. The form shows it as \f.
 const toLines = o => Object.entries(o||{}).map(([k,v]) => `${k} = ${typeof v==="string"?v.replace(/^\f/, "\\f"):JSON.stringify(v)}`).join("\n");
 function fromLines(s, what){
@@ -1430,7 +1429,17 @@ function fromLines(s, what){
 const missingAddons = p => addons ? ((p && p.addons) || []).filter(n => !addons.some(a => a.name === n)) : [];
 const addonNames = l => l.map(n => `<b>${esc(n)}</b>`).join(", ");
 const missingText = l => `Needs the yt-dlp add-on${l.length > 1 ? "s" : ""} ${addonNames(l)}, which ${l.length > 1 ? "aren't" : "isn't"} installed.`;
-const missingNote = p => { const m = missingAddons(p); return m.length ? `<div class="need">⚠ ${missingText(m)} <button type="button" class="linkx" onclick="pickAddon()">Add file</button></div>` : ""; };
+const unsupText = l => `Neither gallery-dl nor yt-dlp has support for ${addonNames(l)}, so it will probably need a yt-dlp add-on.`;
+const profText = p => { const m = missingAddons(p), u = (p && support[p.id]) || []; return m.length ? missingText(m) : u.length ? unsupText(u) : ""; };
+const profNote = p => { const t = profText(p); return t ? `<div class="need">⚠ ${t} <button type="button" class="linkx" onclick="pickAddon('${esc(p.id)}')">Add file</button>${missingAddons(p).length ? "" : ` <button type="button" class="linkx" onclick="ignoreSupport('${esc(p.id)}')">Ignore</button>`}</div>` : ""; };
+async function ignoreSupport(id){
+  const p = profiles.find(x => x.id === id); if (!p) return;
+  try { await api(`api/profiles/${encodeURIComponent(id)}`, {method:"PUT", body:{...p, addon_check:false}}); await loadProfiles(); } catch(e){ toastErr(e.message); }
+}
+async function refreshSupport(){  // the first time, the engines take a few seconds to list their sites
+  try { support = await api("api/support"); } catch { support = {}; }
+  renderProfiles(); if (metaOn()) renderProfPanel();
+}
 async function refreshProfiles(){
   [profiles, addons] = await Promise.all([api("api/profiles"), api("api/addons").catch(() => addons)]);
   const sel = $("#profile"), cur = sel.value;
@@ -1441,13 +1450,18 @@ async function refreshProfiles(){
 async function loadProfiles(){
   await refreshProfiles();
   try { defaultProf = await api("api/profiles/default"); } catch {}
+  renderProfiles(); refreshSupport();
+}
+function renderProfiles(){
   const def = `<div class="it def"><div style="min-width:0"><b>Default</b>
      <div class="help">Applies to every download · writes ${defaultProf ? Object.keys(defaultProf.embed_tags||{}).filter(k => defaultProf.embed_tags[k]).join(", ") || "no tags" : "…"}</div></div>
      <button class="btn sm" onclick="editProfile('default')">Edit</button></div>`;
   $("#plist").innerHTML = def + (profiles.length ? profiles.map(p => `<div class="it"><div style="min-width:0"><b>${esc(p.name)}</b>
-     <div class="help" style="word-break:break-all">${esc((p.match||[]).join(", ")||"no sites")} · ${esc(p.engine)}</div>${missingNote(p)}</div>
-     <button class="btn sm" onclick="editProfile('${esc(p.id)}')">Edit</button></div>`).join("") : `<p class="muted">No site profiles yet. Create one, paste text, or import a file.</p>`);
-  renderAddons();
+     <div class="help" style="word-break:break-all">${esc((p.match||[]).join(", ")||"no sites")} · ${esc(p.engine)}${(p.addons||[]).filter(n => (addons||[]).some(a => a.name === n)).map(n => ` · add-on ${esc(n)}.py`).join("")}</div>${profNote(p)}</div>
+     <button class="btn sm" onclick="editProfile('${esc(p.id)}')">Edit</button></div>`).join("") : `<p class="muted">No site profiles yet. Create one, paste text, or import a file.</p>`)
+    + (addons||[]).filter(a => !usedBy(a.name).length).map(a => `<div class="it"><div style="min-width:0"><b>${esc(a.name)}.py</b>
+     <div class="help">yt-dlp add-on without a profile. Still used for links from its site.</div></div>
+     <button class="btn sm danger" onclick="delAddon('${esc(a.name)}')">Delete</button></div>`).join("");
 }
 function formToProfile(){
   let gdl = {}; const gt = $("#p_gdl").value.trim();
@@ -1457,7 +1471,7 @@ function formToProfile(){
     naming:{...($("#p_name_gdl").value.trim() ? {"gallery-dl": $("#p_name_gdl").value.trim()} : {}), ...($("#p_name_yt").value.trim() ? {"yt-dlp": $("#p_name_yt").value.trim()} : {})},
     metadata:fromLines($("#p_metadata").value,"Metadata"), embed_tags:fromLines($("#p_embed").value,"Tags"), gallery_dl:gdl,
     ytdlp_args:$("#p_ytargs").value, ytdlp_output:$("#p_ytout").value, notes:$("#p_notes").value,
-    addons:[...document.querySelectorAll("#p_addons input:checked")].map(i => i.value)};
+    addons:edAddons.map(a => a.name), addon_check:$("#p_check").checked};
 }
 function profileToForm(p){
   $("#p_name").value = p.name||""; $("#p_match").value = (p.match||[]).join(", ");
@@ -1467,10 +1481,32 @@ function profileToForm(p){
   $("#p_metadata").value = toLines(p.metadata); $("#p_embed").value = toLines(p.embed_tags);
   $("#p_gdl").value = Object.keys(p.gallery_dl||{}).length ? JSON.stringify(p.gallery_dl, null, 2) : "";
   $("#p_ytargs").value = p.ytdlp_args||""; $("#p_ytout").value = p.ytdlp_output||""; $("#p_notes").value = p.notes||"";
-  const need = [].concat(p.addons || []), have = (addons || []).map(a => a.name);
-  $("#p_addons").innerHTML = [...new Set([...have, ...need])].map(n => `<label class="ck"><input type="checkbox" value="${esc(n)}" ${need.includes(n) ? "checked" : ""}> ${esc(n)}${have.includes(n) ? "" : ` <span class="need">not installed</span>`}</label>`).join("")
-    || `<span class="muted">No add-ons installed. Add one at the bottom of the Profiles tab.</span>`;
+  $("#p_check").checked = p.addon_check !== false;
+  edAddons = [].concat(p.addons || []).map(n => edAddons.find(a => a.name === n) || {name: n});
+  renderEdAddons(); checkSites();
 }
+/* the add-on file of the profile being edited; a newly picked one is only sent when the profile is saved */
+let edAddons = [], sitesTimer = null, sitesSeq = 0;
+function renderEdAddons(){
+  $("#p_addons").innerHTML = edAddons.map((a, i) => {
+    const have = (addons || []).some(x => x.name === a.name);
+    return `<div class="row" style="margin-bottom:6px"><span class="mono" style="word-break:break-all">${have && !a.content ? `<a href="api/addons/${encodeURIComponent(a.name)}" download>${esc(a.name)}.py</a>` : `${esc(a.name)}.py`}</span>
+      ${a.content ? `<span class="help" style="margin:0">added when you save</span>` : have ? "" : `<span class="need" style="margin:0">not installed</span>`}
+      <button type="button" class="btn sm" onclick="pickAddon('', ${i})">${have || a.content ? "Replace" : "Add file"}</button>
+      <button type="button" class="btn sm danger" onclick="edAddons.splice(${i}, 1);renderEdAddons();checkSites()">Remove</button></div>`; }).join("")
+    || `<button type="button" class="btn sm" onclick="pickAddon('', 0)">Add file</button>`;
+}
+function checkSites(){
+  clearTimeout(sitesTimer); const seq = ++sitesSeq;
+  const match = $("#p_match").value.split(/[,\s]+/).filter(Boolean);
+  if (edAddons.length || !match.length || !$("#p_check").checked) { $("#p_unsup").innerHTML = ""; return; }
+  sitesTimer = setTimeout(async () => {
+    let gallery_dl = {}; try { gallery_dl = JSON.parse($("#p_gdl").value || "{}"); } catch {}
+    let r; try { r = await api("api/support", {method:"POST", body:{match, gallery_dl}}); } catch { return; }
+    if (seq === sitesSeq) $("#p_unsup").innerHTML = r.unsupported.length ? `<div class="need" style="margin-top:12px">⚠ ${unsupText(r.unsupported)} Add its file here if you have one.</div>` : "";
+  }, 500);
+}
+$("#p_match").addEventListener("input", checkSites); $("#p_check").onchange = checkSites;
 function setMode(m){
   try {
     if (m === "text" && editMode === "form") { const p = formToProfile(); delete p.id; $("#p_json").value = JSON.stringify(p, null, 2); }
@@ -1488,7 +1524,7 @@ async function editProfile(id, preset){
   let p;
   if (isDef) { defaultProf = await api("api/profiles/default"); p = defaultProf; }
   else p = id ? profiles.find(x=>x.id===id) : {...EMPTY_PROFILE, ...(preset||{})};
-  editing = id || null; editMode = "form";
+  editing = id || null; editMode = "form"; edAddons = [];
   $("#plist-wrap").hidden = true; $("#pedit").hidden = false; $("#pform").hidden = false; $("#ptext").hidden = true;
   $("#modeForm").classList.add("on"); $("#modeText").classList.remove("on");
   $("#pedtitle").textContent = isDef ? "Edit Default profile" : id ? `Edit ${p.name}` : "New profile";
@@ -1505,7 +1541,7 @@ $("#btnPReset").onclick = async () => {
   if (!confirm("Reset the Default profile to the built-in settings?")) return;
   await api("api/profiles/default", {method:"DELETE"}); toast("Default profile reset"); closeEditor(); loadProfiles();
 };
-function closeEditor(){ $("#pedit").hidden = true; $("#plist-wrap").hidden = false; $("#pexample").hidden = true; $("#p_name").disabled = $("#p_match").disabled = false; editing = null; }
+function closeEditor(){ edAddons = []; sitesSeq++; clearTimeout(sitesTimer); $("#pedit").hidden = true; $("#plist-wrap").hidden = false; $("#pexample").hidden = true; $("#p_name").disabled = $("#p_match").disabled = false; editing = null; }
 function newProfileForUrl(){
   const h = hostOf($("#url").value.trim()), base = siteOf(h);
   openSettings(); openTab("t-profiles");
@@ -1516,22 +1552,46 @@ $("#btnPSave").onclick = async () => {
     let body;
     if (editMode === "text") { try { body = JSON.parse($("#p_json").value); } catch(e) { throw new Error("Not valid JSON: " + e.message); } }
     else body = formToProfile();
+    const before = ((profiles.find(x => x.id === editing) || {}).addons || []), names = [].concat(body.addons || []);
+    for (const a of edAddons) if (a.content && names.includes(a.name)) await api(`api/addons/${encodeURIComponent(a.name)}`, {method:"PUT", body:{content:a.content}});
     const p = await api(`api/profiles/${editing?encodeURIComponent(editing):"new"}`, {method:"PUT", body});
-    toast(`Saved ${p.name}`); closeEditor(); await loadProfiles(); rereadMeta();
-    warnAddons(missingAddons(p));
+    await dropAddons(before.filter(n => !p.addons.includes(n)), p.id);
+    toast(`Saved ${p.name}`); closeEditor(); await loadProfiles(); rereadMeta(); warnProfiles([p.id]);
   } catch(e){ toastErr(e.message, 6000); }
 };
-$("#btnPDel").onclick = async () => { if (!editing || !confirm("Delete this profile?")) return; await api(`api/profiles/${encodeURIComponent(editing)}`, {method:"DELETE"}); closeEditor(); loadProfiles(); };
+$("#btnPDel").onclick = async () => {
+  if (!editing) return;
+  const own = ((profiles.find(p => p.id === editing) || {}).addons || []), only = ownAddons(own, editing);
+  if (!confirm(only.length ? `Delete this profile and its add-on file (${only.map(n => n + ".py").join(", ")})?` : "Delete this profile?")) return;
+  await api(`api/profiles/${encodeURIComponent(editing)}`, {method:"DELETE"}); await dropAddons(only, editing); closeEditor(); loadProfiles(); rereadMeta();
+};
 async function importText(text){
   const r = await api("api/profiles/import", {method:"POST", body:{content:text}});
   toast(`Imported ${r.profiles} profile(s)${r.gallery_dl_config?" and gallery-dl config":""}`); await loadProfiles();
-  warnAddons(r.missing_addons || []);
+  return r.ids || [];
 }
-function warnAddons(l){ if (l.length) notify("err", "Add-on needed", `${missingText(l)} Add it at the bottom of this page.`, 10000, "addons"); }
+/* one notice for the profiles just saved or imported that can't work yet */
+async function warnProfiles(ids){
+  await refreshSupport();
+  const l = profiles.filter(p => ids.includes(p.id) && profText(p));
+  if (l.length) notify("err", "Add-on needed", l.map(p => `<b>${esc(p.name)}</b>: ${profText(p)}`).join("<br>"), 10000, "addons");
+}
 $("#btnPaste").onclick = () => { $("#pastebox").hidden = !$("#pastebox").hidden; if (!$("#pastebox").hidden) $("#pastetext").focus(); };
 $("#btnPasteCancel").onclick = () => { $("#pastebox").hidden = true; $("#pastetext").value = ""; };
-$("#btnPasteImport").onclick = async () => { try { await importText($("#pastetext").value); $("#pastebox").hidden = true; $("#pastetext").value = ""; } catch(e){ toastErr(e.message, 7000); } };
-$("#pimport").onchange = async e => { const f = e.target.files[0]; if (!f) return; e.target.value = ""; try { await importText(await f.text()); } catch(err){ toastErr(err.message, 7000); } };
+$("#btnPasteImport").onclick = async () => { try { warnProfiles(await importText($("#pastetext").value)); $("#pastebox").hidden = true; $("#pastetext").value = ""; } catch(e){ toastErr(e.message, 7000); } };
+/* settings files first, so that an add-on picked together with them finds its profile */
+$("#pimport").onchange = async e => {
+  const files = [...e.target.files]; e.target.value = ""; if (!files.length) return;
+  const isPy = f => /\.py(\.txt)?$/i.test(f.name), ids = [];
+  try {
+    for (const f of files.filter(f => !isPy(f))) ids.push(...await importText(await f.text()));
+    for (const f of files.filter(isPy)) {
+      const r = await api(`api/addons/${encodeURIComponent(addonName(f))}?link=true&profile=${ids.length === 1 ? encodeURIComponent(ids[0]) : ""}`, {method:"PUT", body:{content:await f.text()}});
+      toast(r.profiles.length ? `Added ${r.name}.py to ${r.profiles.join(", ")}` : `Saved ${r.name}.py. No profile has its site yet.`, 5000);
+    }
+  } catch(err){ toastErr(err.message, 7000); }
+  await loadProfiles(); rereadMeta(); warnProfiles(ids);
+};
 
 
 /* ---------- profile example ---------- */
@@ -1603,20 +1663,26 @@ $("#ckfile").onchange = async e => { const f=e.target.files[0]; if(!f) return; $
 
 /* ---------- yt-dlp add-ons ---------- */
 const usedBy = n => profiles.filter(p => (p.addons||[]).includes(n)).map(p => p.name);
-function renderAddons(){
-  $("#addonlist").innerHTML = (addons||[]).length ? addons.map(a => { const u = usedBy(a.name); return `<div class="it"><div style="min-width:0"><b>${esc(a.name)}</b><div class="help" style="word-break:break-all">Adds: ${esc(a.extractors.join(", "))}${u.length ? `<br>Needed by: ${esc(u.join(", "))}` : ""}<br>Updated ${new Date(a.modified*1000).toLocaleString()}</div></div>
-    <button class="btn sm danger" onclick="delAddon('${esc(a.name)}')">Delete</button></div>`; }).join("") : `<p class="muted" style="margin-top:0">No add-ons.</p>`;
-}
+const ownAddons = (names, id) => names.filter(n => (addons||[]).some(a => a.name === n) && !profiles.some(p => p.id !== id && (p.addons||[]).includes(n)));
+async function dropAddons(names, id){ for (const n of ownAddons(names, id)) await api(`api/addons/${encodeURIComponent(n)}`, {method:"DELETE"}); }
 async function delAddon(n){
-  const u = usedBy(n);
-  if (!confirm(`Delete add-on "${n}"?${u.length ? ` Needed by: ${u.join(", ")}.` : ""}`)) return;
+  if (!confirm(`Delete ${n}.py?`)) return;
   await api(`api/addons/${encodeURIComponent(n)}`, {method:"DELETE"}); loadProfiles(); rereadMeta();
 }
-const pickAddon = () => $("#addonfile").click();
-$("#addonfile").onchange = async e => { const f=e.target.files[0]; e.target.value=""; if(!f) return;
-  /* phones rename repeat downloads to "name (1).py" */
-  const n = f.name.replace(/\.(py|txt)$/i,"").replace(/\s*\(\d+\)$/,"").replace(/[^A-Za-z0-9_]/g,"_");
-  try { const r = await api(`api/addons/${encodeURIComponent(n)}`, {method:"PUT", body:{content:await f.text()}}); toast(`Saved add-on ${r.name}`); await loadProfiles(); rereadMeta(); } catch(err){ toastErr(err.message, 7000); } };
+/* phones rename repeat downloads to "name (1).py" */
+const addonName = f => f.name.replace(/(\.(py|txt))+$/i,"").replace(/\s*\(\d+\)$/,"").replace(/[^A-Za-z0-9_]/g,"_");
+let pickFor = null;
+function pickAddon(id, slot){ pickFor = {id, slot}; $("#addonfile").click(); }
+$("#addonfile").onchange = async e => {
+  const f = e.target.files[0], {id, slot} = pickFor || {}; e.target.value = ""; if (!f) return;
+  const content = await f.text(), p = profiles.find(x => x.id === (id || editing)), miss = missingAddons(p);
+  // a file picked for a named, missing add-on is that add-on, whatever the download was called
+  const want = id ? (miss.length === 1 ? miss[0] : "") : edAddons[slot] && miss.includes(edAddons[slot].name) ? edAddons[slot].name : "";
+  const name = want || addonName(f), others = usedBy(name).filter(n => !p || n !== p.name);
+  if (others.length && !confirm(`${name}.py is also used by ${others.join(", ")}. Replace it there too?`)) return;
+  if (!id) { edAddons = edAddons.filter((a, i) => i === slot || a.name !== name); edAddons[Math.min(slot, edAddons.length)] = {name, content}; renderEdAddons(); checkSites(); return; }
+  try { const r = await api(`api/addons/${encodeURIComponent(name)}?profile=${encodeURIComponent(id)}`, {method:"PUT", body:{content}}); toast(`Added ${r.name}.py to ${p.name}`); await loadProfiles(); rereadMeta(); } catch(err){ toastErr(err.message, 7000); }
+};
 
 /* ---------- engines ---------- */
 let engPoll = null;
@@ -1660,7 +1726,7 @@ async function loadFooter(){
 }
 
 /* ---------- init ---------- */
-route(); refreshProfiles(); api("api/profiles/default").then(d => defaultProf = d).catch(() => {}); refreshCookies(); loadJobs(); loadFooter(); loadAppLog(true); setInterval(loadFooter, 60000);
+route(); refreshProfiles(); api("api/profiles/default").then(d => defaultProf = d).catch(() => {}); if (!onSettings()) refreshSupport(); refreshCookies(); loadJobs(); loadFooter(); loadAppLog(true); setInterval(loadFooter, 60000);
 const qp = new URLSearchParams(location.search).get("url");
 if (qp) $("#url").value = qp;
 try { if (localStorage.getItem("webdl.logview") === "full") logView = "full"; } catch {}

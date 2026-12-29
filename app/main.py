@@ -49,6 +49,7 @@ PROBE = APP_DIR / "probe.py"
 RUNNER_GDL = APP_DIR / "runner_gdl.py"
 TAGGER = APP_DIR / "gdl_tagger.py"
 RUNNER_RENDER = APP_DIR / "runner_render.py"
+RUNNER_SITES = APP_DIR / "runner_sites.py"
 VENVS = CONFIG / "venvs"
 COOKIES = CONFIG / "cookies"
 RUN_DIR = CONFIG / "run"
@@ -380,6 +381,7 @@ async def refresh_latest(tool):
 @app.on_event("startup")
 async def startup():
     load_log()
+    link_addons()   # add-ons from before profiles held them
     applog(f"webdl v{APP_VERSION}{' (' + GIT_SHA + ')' if GIT_SHA else ''} started")
     load_jobs()
     link_engines()
@@ -552,7 +554,8 @@ PROFILE_FIELDS = {
     "name": "", "match": [], "engine": "auto", "metadata": {}, "embed_tags": {},
     "fields": [], "user_field": "", "naming": {},
     "gallery_dl": {}, "ytdlp_args": "", "ytdlp_output": "", "notes": "",
-    "addons": [],   # yt-dlp add-ons (by file name, without .py) this profile can't work without
+    "addons": [],   # this profile's yt-dlp add-on files (names without .py)
+    "addon_check": True,   # warn when neither engine supports one of its sites
 }
 
 
@@ -646,6 +649,7 @@ def normalize_profile(p: dict, pid: str | None = None) -> dict:
         if not re.fullmatch(ADDON_RE, x):
             raise HTTPException(400, f"Not a yt-dlp add-on name: {x!r}")
     out["addons"] = [] if pid == "default" else list(dict.fromkeys(a))
+    out["addon_check"] = out["addon_check"] is not False
     out["id"] = pid or p.get("id") or re.sub(r"[^a-z0-9]+", "-", out["name"].lower()).strip("-") or uuid.uuid4().hex[:8]
     return out
 
@@ -790,9 +794,10 @@ async def import_profiles(req: ImportReq):
                 p["id"] += "-2"
             profiles.append(p)
     save_profiles(profiles, default=normalize_profile(new_default, "default") if new_default else None)
+    link_addons()   # an older profile file doesn't name its add-on
     if isinstance(gdl, dict):
         write_private(GDL_CONF, json.dumps(gdl, indent=2) + "\n")
-    return {"profiles": len(incoming) + (1 if new_default else 0), "gallery_dl_config": isinstance(gdl, dict),
+    return {"ids": [p["id"] for p in incoming], "profiles": len(incoming) + (1 if new_default else 0), "gallery_dl_config": isinstance(gdl, dict),
             "missing_addons": sorted({a for p in incoming for a in missing_addons(p)})}
 
 
@@ -989,13 +994,50 @@ def addon_summary(p: Path) -> dict:
     return {"name": p.stem, "extractors": re.findall(r"^class ([A-Za-z]\w*)IE\b", text, re.M), "modified": p.stat().st_mtime}
 
 
+def names_domain(domain: str, text: str) -> bool:
+    return bool(re.search(rf"(?<![\w-]){re.escape(domain)}(?![\w-])", text))
+
+
+def plain_domains(p: dict) -> list[str]:
+    """A profile's sites, without the regex and catch-all ones."""
+    return [m.removeprefix("www.") for m in p.get("match") or [] if not m.startswith("re:") and re.search(r"\w\.[a-z]", m)]
+
+
+def link_addons(only: str = "") -> list[str]:
+    """Give add-ons that belong to no profile to the profiles whose sites they mention.
+    Returns the names of the profiles that `only` (or any add-on) was given to."""
+    profiles, given = load_profiles(), []
+    taken = {a for p in profiles for a in p.get("addons") or []}
+    for f in sorted(ADDONS.glob("*.py")):
+        if f.stem in taken or (only and f.stem != only):
+            continue
+        text = f.read_text(errors="replace").replace("\\", "").lower()
+        for p in profiles:
+            if any(names_domain(d, text) for d in plain_domains(p)):
+                p["addons"] = [*(p.get("addons") or []), f.stem]
+                given.append(p["name"])
+    if given:
+        save_profiles(profiles)
+    return given
+
+
 @app.get("/api/addons")
 async def list_addons():
     return [addon_summary(p) for p in sorted(ADDONS.glob("*.py"))]
 
 
+@app.get("/api/addons/{name}")
+async def get_addon(name: str):
+    p = addon_path(name)
+    if not p.exists():
+        raise HTTPException(404, f"Add-on '{name}' not found")
+    return FileResponse(p, media_type="text/x-python", filename=p.name)
+
+
 @app.put("/api/addons/{name}")
-async def put_addon(name: str, req: TextBody):
+async def put_addon(name: str, req: TextBody, profile: str = "", link: bool = False):
+    """profile: the profile it belongs to. link: find that profile by the sites the add-on mentions,
+    and only use `profile` if none fits."""
     p = addon_path(name)
     try:
         compile(req.content, p.name, "exec")
@@ -1005,7 +1047,16 @@ async def put_addon(name: str, req: TextBody):
         raise HTTPException(400, "No yt-dlp extractor found in this file")
     write_private(p, req.content)
     applog(f"Saved yt-dlp add-on: {name}")
-    return addon_summary(p)
+    used = lambda: [x["name"] for x in load_profiles() if name in (x.get("addons") or [])]
+    if link:
+        link_addons(name)
+    if profile and not (link and used()):
+        profiles = load_profiles()
+        for x in profiles:
+            if x["id"] == profile and name not in (x.get("addons") or []):
+                x["addons"] = [*(x.get("addons") or []), name]
+        save_profiles(profiles)
+    return {**addon_summary(p), "profiles": used()}
 
 
 @app.delete("/api/addons/{name}")
@@ -1016,6 +1067,88 @@ async def delete_addon(name: str):
     p.unlink()
     applog(f"Removed yt-dlp add-on: {name}")
     return {"ok": True}
+
+
+# --------------------------------------------------------------------------- which sites are supported
+SITES: dict[str, tuple[str, dict]] = {}   # engine -> (its version, what runner_sites.py printed)
+SITES_LOCK = asyncio.Lock()
+
+
+async def supported_sites() -> list[dict] | None:
+    """What both engines have support for. None while that isn't known."""
+    async with SITES_LOCK:
+        for eng in ENGINES:
+            version = ENGINE_STATE[eng].get("version")
+            if not engine_ready(eng) or ENGINE_STATE[eng]["installing"]:
+                return None
+            if SITES.get(eng, ("",))[0] != version:
+                try:
+                    rc, out, err = await run([venv_python(eng), str(RUNNER_SITES), eng], 60)
+                    SITES[eng] = (version, json.loads(out.strip().splitlines()[-1]))
+                except Exception as e:
+                    applog(f"Could not list the sites {eng} supports: {e}", "debug")
+                    SITES[eng] = (version, {})
+        found = [SITES[eng][1] for eng in ENGINES]
+    return found if all(f.get("hosts") for f in found) else None
+
+
+async def unsupported(domains: list[str], options: str = "") -> list[str]:
+    """The domains that neither engine nor an installed add-on knows. `options`: more gallery-dl config, which
+    can add sites of its own (a Mastodon server, for example)."""
+    sites = await supported_sites() if domains else None
+    if not sites:
+        return []
+    addons = "\n".join(f.read_text(errors="replace").replace("\\", "").lower() for f in ADDONS.glob("*.py"))
+    conf = (GDL_CONF.read_text(errors="replace") if GDL_CONF.exists() else "") + options
+    roots = " ".join(re.findall(r'"root"\s*:\s*"([^"]+)"', conf)).lower()
+
+    def variant(d):
+        """Patterns such as name.(?:com|net) and (?:name|other).com, which don't spell the domain out."""
+        name, _, tld = d.rpartition(".")
+        name = re.escape(max(name.split("."), key=len))
+        return re.compile(rf"(?<![\w-]){name}[+*?]?\.?[(\[]|[(|:]{name}(?:\|[^()]*)?\)\.{re.escape(tld)}(?![\w-])")
+
+    def known(d):
+        alt = variant(d)
+        return (names_domain(d, addons) or names_domain(d, roots)
+                or any(h == d or h.endswith("." + d) or d.endswith("." + h) for s in sites for h in s["hosts"])
+                or any(names_domain(d, p) or alt.search(p) for s in sites for p in s["patterns"]))
+    return [d for d in dict.fromkeys(domains) if not known(d)]
+
+
+async def unsupported_link(url: str) -> str:
+    """The link's site if it isn't supported, else nothing. Links straight to a file need no support."""
+    u = urlparse(url)
+    host = (u.hostname or "").lower().removeprefix("www.")
+    if not re.search(r"\.[a-z][a-z0-9-]+$", host) or re.search(r"\.[a-z0-9]{2,4}$", u.path, re.I) and not re.search(r"\.(html?|php|aspx?|jsp)$", u.path, re.I):
+        return ""
+    return next(iter(await unsupported([host])), "")
+
+
+def unsupported_text(site: str) -> str:
+    return f"Neither gallery-dl nor yt-dlp has support for {site}, so it will probably need a yt-dlp add-on (Settings > Profiles)."
+
+
+@app.get("/api/support")
+async def profile_support():
+    """{profile id: its sites that are not supported}, for profiles that have no add-on."""
+    out = {}
+    for p in load_profiles():
+        if p.get("addon_check", True) and not p.get("addons"):
+            bad = await unsupported(plain_domains(p), json.dumps(p.get("gallery_dl") or {}))
+            if bad:
+                out[p["id"]] = bad
+    return out
+
+
+class SupportReq(BaseModel):
+    match: list[str]
+    gallery_dl: dict = {}
+
+
+@app.post("/api/support")
+async def sites_support(req: SupportReq):
+    return {"unsupported": await unsupported(plain_domains({"match": [m.lower() for m in req.match]}), json.dumps(req.gallery_dl))}
 
 
 # --------------------------------------------------------------------------- request context
@@ -1130,7 +1263,7 @@ def resolve(req: DLReq) -> dict:
         "nfo": bool(getattr(req, "nfo", True)),
         "settings": settings,
         "warnings": [f"The {prof['name']} profile needs a yt-dlp add-on that is not installed: {', '.join(missing)}. "
-                     "Add it in Settings > Profiles."] if missing else [],
+                     "Add the file to the profile in Settings > Profiles."] if missing else [],
     }
 
 
@@ -1515,7 +1648,10 @@ async def preview(req: DLReq):
         applog(f"Page check for {ctx['url']} (what the page offers, for adding support):")
         for l in probe:
             applog("[page] " + l)
-    return JSONResponse({"error": "No metadata found", "details": errors, "log": log, "profile": ctx["profile"]},
+    site = await unsupported_link(ctx["url"])
+    if site:
+        applog(unsupported_text(site), "warning")
+    return JSONResponse({"error": "No metadata found", "details": errors, "log": log, "profile": ctx["profile"], "unsupported": site},
                         status_code=422)
 
 
@@ -1670,6 +1806,10 @@ async def run_job(job: dict):
                     applog("Download process exited successfully")
                 else:
                     applog(f"Download process exited with code {rc}: {job['url']}", "error")
+                    site = await unsupported_link(ctx["url"])
+                    if site:
+                        job_log(job, unsupported_text(site))
+                        applog(unsupported_text(site), "warning")
             else:
                 applog(f"Download cancelled: {job['url']}", "warning")
         except HTTPException as e:

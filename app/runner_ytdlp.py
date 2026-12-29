@@ -16,7 +16,7 @@ import sys
 import os
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-# yt-dlp add-ons (extractor plugins) saved in Settings > Engines. yt-dlp looks for its
+# yt-dlp add-ons (extractor plugins) that came with a profile. yt-dlp looks for its
 # yt_dlp_plugins package on sys.path.
 sys.path.append(os.path.join(os.environ.get("CONFIG_DIR", "/config"), "plugins"))
 import yt_dlp
