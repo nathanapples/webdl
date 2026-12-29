@@ -21,10 +21,10 @@
 html{-webkit-text-size-adjust:100%}
 body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:16px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
 a{color:var(--ink)}
-.nav{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--bg2);border-bottom:1px solid var(--line);padding:10px 16px;padding-top:max(10px,env(safe-area-inset-top))}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px 11px;padding-top:max(10px,env(safe-area-inset-top))}
 .nav a,.nav button{display:inline-flex;align-items:center;gap:8px;color:#fff;text-decoration:none;background:none;border:0;font:inherit;font-size:17px;cursor:pointer;padding:4px 6px;border-radius:6px}
 .nav a:hover,.nav button:hover{background:rgba(255,255,255,.1)}
-/* icon only: a 44px tap target that keeps the bar as tall as the Back button does */
+/* icon only: a 44px tap target that keeps the row as tall as the Back button does */
 .nav #navSettings{margin:-5.5px -11px -5.5px auto;padding:11px}
 .nav svg{flex:0 0 auto}
 .wrap{width:100%;max-width:1100px;margin:0 auto;padding:clamp(10px,5vw,48px) 16px 40px;flex:1}
@@ -41,7 +41,7 @@ h1 .logo{display:block;width:clamp(150px,40vw,260px);height:auto;margin:0 auto}
 footer{flex:0 0 auto;text-align:center;font-size:13px;color:var(--muted);padding:10px 16px;padding-bottom:max(10px,env(safe-area-inset-bottom))}
 footer a{color:var(--muted)}
 /* Desktop scrollbars take up width. Placing things by 100vw, which includes the scrollbar, keeps them from
-   shifting when one appears, and unlike scrollbar-gutter lets the nav bar reach the window's right edge. */
+   shifting when one appears, without scrollbar-gutter's empty strip at the window's right edge. */
 @media (hover:hover) and (pointer:fine){
   .nav{padding-right:calc(32px - (100vw - 100%))}
   #home,.wrap,footer{width:min(1100px,100vw - 36px);margin-left:max(18px,50vw - 550px);margin-right:0}
