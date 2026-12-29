@@ -1148,7 +1148,10 @@ class SupportReq(BaseModel):
 
 @app.post("/api/support")
 async def sites_support(req: SupportReq):
-    return {"unsupported": await unsupported(plain_domains({"match": [m.lower() for m in req.match]}), json.dumps(req.gallery_dl))}
+    """known: false when it can't be told, because the engines aren't ready or no site is a plain domain."""
+    domains = plain_domains({"match": [m.lower() for m in req.match]})
+    return {"unsupported": await unsupported(domains, json.dumps(req.gallery_dl)),
+            "known": bool(domains) and await supported_sites() is not None}
 
 
 # --------------------------------------------------------------------------- request context
