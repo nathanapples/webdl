@@ -516,6 +516,8 @@ async def put_gdlconfig(req: TextBody):
 
 
 # --------------------------------------------------------------------------- profiles
+ADDON_RE = r"[A-Za-z][A-Za-z0-9_]{0,63}"   # a yt-dlp add-on's name: must be importable as a Python module
+
 # Who posted it: the field differs per site, so try the common ones in order.
 POSTER_CHAIN = "author|uploader|username|user[name]|user[username]|user|artist|creator|owner|channel"
 
@@ -550,6 +552,7 @@ PROFILE_FIELDS = {
     "name": "", "match": [], "engine": "auto", "metadata": {}, "embed_tags": {},
     "fields": [], "user_field": "", "naming": {},
     "gallery_dl": {}, "ytdlp_args": "", "ytdlp_output": "", "notes": "",
+    "addons": [],   # yt-dlp add-ons (by file name, without .py) this profile can't work without
 }
 
 
@@ -633,8 +636,23 @@ def normalize_profile(p: dict, pid: str | None = None) -> dict:
     if not isinstance(out["gallery_dl"], dict):
         raise HTTPException(400, "gallery-dl options must be a JSON object")
     split_args(out["ytdlp_args"])
+    a = out["addons"] or []
+    if isinstance(a, str):
+        a = [x for x in re.split(r"[,\s]+", a) if x]
+    if not isinstance(a, list):
+        raise HTTPException(400, "addons must be a list of yt-dlp add-on names")
+    a = [re.sub(r"\.py$", "", str(x).strip()) for x in a]
+    for x in a:
+        if not re.fullmatch(ADDON_RE, x):
+            raise HTTPException(400, f"Not a yt-dlp add-on name: {x!r}")
+    out["addons"] = [] if pid == "default" else list(dict.fromkeys(a))
     out["id"] = pid or p.get("id") or re.sub(r"[^a-z0-9]+", "-", out["name"].lower()).strip("-") or uuid.uuid4().hex[:8]
     return out
+
+
+def missing_addons(p: dict) -> list[str]:
+    """The add-ons a profile needs that are not installed."""
+    return [a for a in p.get("addons") or [] if not (ADDONS / f"{a}.py").exists()]
 
 
 def match_profile(url: str) -> dict | None:
@@ -774,7 +792,8 @@ async def import_profiles(req: ImportReq):
     save_profiles(profiles, default=normalize_profile(new_default, "default") if new_default else None)
     if isinstance(gdl, dict):
         write_private(GDL_CONF, json.dumps(gdl, indent=2) + "\n")
-    return {"profiles": len(incoming) + (1 if new_default else 0), "gallery_dl_config": isinstance(gdl, dict)}
+    return {"profiles": len(incoming) + (1 if new_default else 0), "gallery_dl_config": isinstance(gdl, dict),
+            "missing_addons": sorted({a for p in incoming for a in missing_addons(p)})}
 
 
 # --------------------------------------------------------------------------- tools: .nfo from existing files
@@ -959,9 +978,6 @@ async def delete_cookie(name: str):
 
 
 # --------------------------------------------------------------------------- yt-dlp add-ons
-ADDON_RE = r"[A-Za-z][A-Za-z0-9_]{0,63}"   # must be importable as a Python module
-
-
 def addon_path(name: str) -> Path:
     if not re.fullmatch(ADDON_RE, name):
         raise HTTPException(400, "An add-on's file name may only contain letters, numbers and underscores")
@@ -1089,6 +1105,7 @@ def resolve(req: DLReq) -> dict:
     if engine not in ("auto", *ENGINES):
         raise HTTPException(400, "Unknown engine")
     shown = prof or base
+    missing = missing_addons(prof)
     return {
         "url": url,
         "engine": engine,
@@ -1112,7 +1129,8 @@ def resolve(req: DLReq) -> dict:
         "debug": bool(getattr(req, "debug", False)),
         "nfo": bool(getattr(req, "nfo", True)),
         "settings": settings,
-        "warnings": [],
+        "warnings": [f"The {prof['name']} profile needs a yt-dlp add-on that is not installed: {', '.join(missing)}. "
+                     "Add it in Settings > Profiles."] if missing else [],
     }
 
 
@@ -1485,6 +1503,8 @@ async def preview(req: DLReq):
     log = [l for e in logs for l in (f"--- {e} ---", *logs[e])]
     log = [mask_keys(l) for l in log]
     applog(f"Preview failed: {ctx['url']}", "error")
+    for w in ctx["warnings"]:
+        applog(w, "warning")
     for e, msg in errors.items():
         applog(f"{e}: {msg}", "error")
     for l in log[-200:]:
