@@ -18,13 +18,14 @@
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-html{-webkit-text-size-adjust:100%;scrollbar-gutter:stable}
+html{-webkit-text-size-adjust:100%}
 body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:16px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
 a{color:var(--ink)}
 .nav{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--bg2);border-bottom:1px solid var(--line);padding:10px 16px;padding-top:max(10px,env(safe-area-inset-top))}
 .nav a,.nav button{display:inline-flex;align-items:center;gap:8px;color:#fff;text-decoration:none;background:none;border:0;font:inherit;font-size:17px;cursor:pointer;padding:4px 6px;border-radius:6px}
 .nav a:hover,.nav button:hover{background:rgba(255,255,255,.1)}
-.nav .brand{font-weight:600;letter-spacing:.01em}
+/* icon only: a 44px tap target that keeps the bar as tall as the Back button does */
+.nav #navSettings{margin:-5.5px -11px -5.5px auto;padding:11px}
 .nav svg{flex:0 0 auto}
 .wrap{width:100%;max-width:1100px;margin:0 auto;padding:clamp(10px,5vw,48px) 16px 40px;flex:1}
 /* Home: the space above the URL bar depends only on the screen size, so opening a panel never moves the
@@ -36,9 +37,15 @@ body.home{min-height:100vh;min-height:100svh}
 #panels > .panel:first-child{margin-top:12px}
 #logpanel #applog{height:55vh;height:55svh;max-height:none}
 h1{font-weight:300;font-size:clamp(46px,11vw,84px);line-height:1;margin:0 0 28px;text-align:center;letter-spacing:-.01em}
-h1 .logo{display:block;width:clamp(230px,62vw,400px);height:auto;margin:0 auto}
+h1 .logo{display:block;width:clamp(150px,40vw,260px);height:auto;margin:0 auto}
 footer{flex:0 0 auto;text-align:center;font-size:13px;color:var(--muted);padding:10px 16px;padding-bottom:max(10px,env(safe-area-inset-bottom))}
 footer a{color:var(--muted)}
+/* Desktop scrollbars take up width. Placing things by 100vw, which includes the scrollbar, keeps them from
+   shifting when one appears, and unlike scrollbar-gutter lets the nav bar reach the window's right edge. */
+@media (hover:hover) and (pointer:fine){
+  .nav{padding-right:calc(32px - (100vw - 100%))}
+  #home,.wrap,footer{width:min(1100px,100vw - 36px);margin-left:max(18px,50vw - 550px);margin-right:0}
+}
 
 /* main input group */
 .ig{display:flex;background:var(--field);border:1px solid rgba(255,255,255,.7);border-radius:6px;overflow:hidden}
@@ -224,17 +231,12 @@ ul.plain{margin:0;padding-left:18px;font-size:14px}
 </head>
 <body>
 <nav class="nav">
-  <a href="./" id="navHome" class="brand" aria-label="webdl home">
-    <svg width="22" height="22" viewBox="56 56 400 400" aria-hidden="true"><rect x="128" y="64" width="256" height="96" rx="32" fill="#cbb8d0"/><rect x="64" y="128" width="384" height="320" rx="56" fill="#f0b400"/><path d="M184 228H328L256 356Z" fill="#4a0657" stroke="#4a0657" stroke-width="36" stroke-linejoin="round"/></svg>
-    webdl
-  </a>
   <button type="button" id="navBack" hidden>
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
     Back
   </button>
-  <a href="settings" id="navSettings" aria-label="Settings">
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1.08 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-    Settings
+  <a href="settings" id="navSettings" aria-label="Settings" title="Settings">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1.08 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
   </a>
 </nav>
 
@@ -477,7 +479,7 @@ function route(){
   const set = onSettings();
   $("#home").hidden = set; $("#settingsPage").hidden = !set;
   document.body.classList.toggle("home", !set);
-  $("#navHome").hidden = set; $("#navBack").hidden = !set; $("#navSettings").hidden = set;
+  $("#navBack").hidden = !set; $("#navSettings").hidden = set;
   document.title = set ? "Settings · webdl" : "webdl";
   if (set) openTab(document.querySelector("#stabs button.on").dataset.t);
   window.scrollTo(0, 0);
@@ -489,7 +491,6 @@ function closeSettings(){
   else { history.pushState({}, "", BASE); route(); }
 }
 $("#navSettings").onclick = e => { e.preventDefault(); openSettings(); };
-$("#navHome").onclick = e => { e.preventDefault(); if (onSettings()) closeSettings(); else window.scrollTo({top: 0, behavior: "smooth"}); };
 $("#navBack").onclick = closeSettings;
 window.addEventListener("popstate", route);
 document.querySelectorAll("#stabs button").forEach(b => b.onclick = () => openTab(b.dataset.t));
