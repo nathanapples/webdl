@@ -231,6 +231,20 @@ ul.plain{margin:0;padding-left:18px;font-size:14px}
 .pi > .need{margin:0;padding:0 12px 11px}
 .pi.open > .need{display:none}  /* the open profile shows its own */
 #pedit{padding:2px 12px 14px}
+.slots{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.slot{min-width:0;border:1px solid rgba(255,255,255,.55);border-radius:8px;padding:9px 10px 10px;background:rgba(255,255,255,.05)}
+.slot.empty{border-style:dashed}
+.slot.bad{border-color:var(--accent)}
+.slot.off{border-color:var(--line);background:none}
+.slot.off > :not(.linkx){opacity:.5}
+.slot .t{font-size:13px;color:var(--muted)}
+.slot .n{font:13px/1.4 var(--mono);overflow-wrap:anywhere;margin:2px 0}
+.slot .help{margin:2px 0 0}
+.slot .need{margin:2px 0 0;font-size:13px}
+.slot .row{gap:4px 12px;margin-top:8px}
+.slot .row .linkx{margin:0;color:var(--err)}
+.slot .linkx{font-size:13px;margin-top:8px;padding:2px 0}
+#pedit .seg{display:flex;width:fit-content;margin-top:14px}
 #p_json{display:block;margin-top:10px;min-height:150px;max-height:65vh;max-height:65svh}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
 @media (max-width:640px){.grid2{grid-template-columns:1fr}}
@@ -317,11 +331,15 @@ ul.plain{margin:0;padding-left:18px;font-size:14px}
       </div>
 
       <div id="pedit" hidden>
+        <div class="slots"><div class="slot" id="slotProfile"></div><div class="slot" id="slotAddon"></div></div>
+        <input type="file" id="proffile" accept=".json,.conf,.txt,application/json" hidden>
+        <div id="p_unsup"></div>
+        <label class="ck" id="p_check_box" style="margin-top:8px" hidden><input type="checkbox" id="p_check"> Warn me about this site</label>
         <div class="seg"><button type="button" id="modeText" class="on">Text</button><button type="button" id="modeForm">Form</button></div>
         <div id="ptext">
           <textarea class="f" id="p_json" rows="8" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Profile as text" placeholder='{&#10;  "name": "Example",&#10;  "match": ["example.com"],&#10;  "engine": "gallery-dl"&#10;}'></textarea>
           <p class="need" id="p_jsonerr" hidden></p>
-          <p class="help" id="p_newhelp">Type or paste a profile. A list of profiles, an export or a whole gallery-dl.conf works too.</p>
+          <p class="help" id="p_newhelp">Type or paste a profile, or add its file above. A list of profiles, an export or a whole gallery-dl.conf works too.</p>
         </div>
         <div id="pform" hidden>
           <div class="grid2">
@@ -353,15 +371,6 @@ ul.plain{margin:0;padding-left:18px;font-size:14px}
             <div><label class="l">yt-dlp output template</label><input class="f mono" id="p_ytout" placeholder="(use the Default profile's)"></div>
           </div>
           <label class="l">Notes</label><input class="f" id="p_notes">
-        </div>
-        <div id="p_addons_box">
-          <div id="p_unsup"></div>
-          <label class="l">yt-dlp add-on file</label>
-          <div id="p_addons"></div>
-          <div id="p_check_box">
-            <p class="help">Only for a site neither engine supports. It's Python code that runs on your server, so only add one you trust.</p>
-            <label class="ck" style="margin-top:8px"><input type="checkbox" id="p_check"> Warn me if a site here isn't supported</label>
-          </div>
         </div>
         <div class="row" style="margin-top:14px">
           <button class="btn sm solid" id="btnPSave">Save</button>
@@ -1535,40 +1544,86 @@ const hasAddon = n => (addons || []).some(a => a.name === n);
 function readAddons(p){
   edAddons = (Array.isArray(p.addons) ? p.addons : String(p.addons || "").split(/[,\s]+/)).map(n => String(n).replace(/\.py$/, "")).filter(Boolean);
   $("#p_check").checked = p.addon_check !== false;
-  $("#p_addons_box").hidden = editing === "default" || isBundle(p);
-  renderEdAddons();
+  edBundle = isBundle(p); renderSlots();
 }
 function setAddons(names){
   if (!changeText(o => { if (names.length) o.addons = names; else delete o.addons; })) return;
-  edAddons = names; renderEdAddons(); checkSites();
+  edAddons = names; renderSlots(); checkSites();
 }
-function renderEdAddons(){
-  $("#p_addons").innerHTML = edAddons.map((n, i) => {
-    const have = hasAddon(n), picked = n in edFiles;
-    return `<div class="row" style="margin-bottom:6px"><span class="mono" style="word-break:break-all">${have && !picked ? `<a href="api/addons/${encodeURIComponent(n)}" download>${esc(n)}.py</a>` : `${esc(n)}.py`}</span>
-      ${picked ? `<span class="help" style="margin:0">added when you save</span>` : have ? "" : `<span class="need" style="margin:0">⚠ not installed</span>`}
-      <button type="button" class="btn sm" onclick="pickAddon('', ${i})">${have || picked ? "Replace" : "Add file"}</button>
-      <button type="button" class="btn sm danger" onclick="setAddons(edAddons.filter((_, i) => i !== ${i}))">Remove</button></div>`; }).join("")
-    || `<button type="button" class="btn sm" onclick="pickAddon('', 0)">Add file</button>`;
-  $("#p_check_box").hidden = edAddons.length > 0;
+/* An open profile's two files. The add-on slot is greyed out unless the site needs an add-on or has one. */
+let edBundle = false, edPicked = "", edSites = {};  // edPicked: the profile file just picked; edSites: what /api/support says
+function renderSlots(){
+  const saved = editing !== "new", none = !saved && !edPicked;
+  $("#slotProfile").className = "slot" + (none ? " empty" : "");
+  $("#slotProfile").innerHTML = `<div class="t">Profile file</div>`
+    + (none ? `<div class="help">Pick a file, or type below</div>` : `<div class="n">${edPicked ? esc(edPicked) : `<a href="#" id="profdl" title="Download">${esc(editing)}.json</a>`}</div>`)
+    + (edPicked ? `<div class="help">used when you save</div>` : "")
+    + `<div class="row"><button type="button" class="btn sm" id="btnProfFile">${none ? "Add file" : "Replace"}</button></div>`;
+  $("#btnProfFile").onclick = () => $("#proffile").click();
+  if ($("#profdl")) $("#profdl").onclick = e => { e.preventDefault(); downloadProfile(); };
+
+  const bad = (edSites.unsupported || []).length > 0, warn = $("#p_check").checked;
+  const needed = bad && warn, off = !edAddons.length && !needed && edSites.known !== false;
+  const why = editing === "default" ? "Default doesn't use one" : edBundle ? "Add it to one profile at a time" : !edSites.match ? "Only for sites that need one"
+    : edSites.known === undefined ? "Checking the site…" : bad ? "Warning turned off" : "Not needed for this site";
+  $("#slotAddon").className = "slot" + (edAddons.length ? "" : off ? " off" : needed ? " empty bad" : " empty");
+  $("#slotAddon").innerHTML = `<div class="t">yt-dlp add-on file</div>` + (edAddons.length ? edAddons.map((n, i) => {
+      const have = hasAddon(n), picked = n in edFiles;
+      return `<div class="n">${have && !picked ? `<a href="api/addons/${encodeURIComponent(n)}" download title="Download">${esc(n)}.py</a>` : `${esc(n)}.py`}</div>
+        ${picked ? `<div class="help">added when you save</div>` : have ? "" : `<div class="need">⚠ not installed</div>`}
+        <div class="row"><button type="button" class="btn sm" onclick="pickAddon('', ${i})">${have || picked ? "Replace" : "Add file"}</button>
+        <button type="button" class="linkx" onclick="setAddons(edAddons.filter((_, i) => i !== ${i}))">Remove</button></div>`; }).join("")
+    : off ? `<div class="help">${why}</div>${editing === "default" || edBundle ? "" : `<button type="button" class="linkx" onclick="pickAddon('', 0)">Add anyway</button>`}`
+    : `<div class="${needed ? "need" : "help"}">${needed ? "This site needs one" : "Only for sites that need one"}</div><div class="row"><button type="button" class="btn sm" onclick="pickAddon('', 0)">Add file</button></div>`);
+  $("#p_unsup").innerHTML = needed && !edAddons.length ? `<div class="need" style="margin-top:10px">⚠ ${unsupText(edSites.unsupported)}</div>` : "";
+  $("#p_check_box").hidden = !bad || edAddons.length > 0;
 }
-function checkSites(){
+function downloadProfile(){
+  const p = editing === "default" ? defaultProf : profiles.find(x => x.id === editing), a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({...(editing === "default" ? {id: "default", name: "Default"} : {}), ...slim(p)}, null, 2)], {type: "application/json"}));
+  a.download = editing + ".json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+$("#proffile").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f || !editing) return;
+  try {
+    if (/\.py(\.txt)?$/i.test(f.name)) throw new Error("That's an add-on. It goes in the other slot.");
+    let o; try { o = JSON.parse(await f.text()); } catch(err) { throw new Error(`${f.name} is not valid JSON: ${err.message}`); }
+    if (!o || typeof o !== "object") throw new Error(`${f.name} is not a profile`);
+    const cur = profiles.find(p => p.id === editing), isDef = editing === "default";
+    const list = Array.isArray(o) ? o : Array.isArray(o.profiles) ? o.profiles : null;
+    if (editing !== "new") {
+      if (list) {  // an export: take this profile out of it
+        o = list.find(p => p && (isDef ? p.id === "default" : p.id !== "default" && String(p.name).trim().toLowerCase() === cur.name.toLowerCase())) || (!isDef && list.length === 1 && list[0].id !== "default" ? list[0] : null);
+        if (!o) throw new Error(`${f.name} has no profile named ${isDef ? "Default" : cur.name}. Use Import files to add all its profiles.`);
+      } else if (isBundle(o)) throw new Error("That's a gallery-dl config, not a profile. It goes under Settings › gallery-dl config.");
+      else if (!Object.keys(o).some(k => k in EMPTY_PROFILE)) throw new Error(`${f.name} is not a profile`);
+      if (isDef) o = slim({...EMPTY_PROFILE, ...o});
+      else {
+        o = {name: cur.name, ...o}; delete o.id; delete o.builtin;
+        if (edAddons.length && !(o.addons || []).length) o.addons = edAddons;  // the other slot keeps its file
+      }
+    } else if (!isBundle(o) && edAddons.length && !(o.addons || []).length) o.addons = edAddons;
+    edPicked = f.name; showMode("text"); setText(o); readAddons(o); setDirty(true); checkSites(); renderExample();
+  } catch(err){ toastErr(err.message, 7000); }
+};
+function checkSites(wait = 500){
   clearTimeout(sitesTimer); const seq = ++sitesSeq;
   let match = [], gallery_dl = {};
   if (editMode === "form") {
     match = $("#p_match").value; try { gallery_dl = JSON.parse($("#p_gdl").value || "{}"); } catch {}
-  } else try { const o = textObj(); if (!isBundle(o)) { match = o.match || []; gallery_dl = o.gallery_dl || {}; } } catch {}
+  } else try { const o = textObj(); if (!isBundle(o)) { match = o.match || []; gallery_dl = o.gallery_dl || {}; } } catch { return; }
   match = (Array.isArray(match) ? match.map(String) : String(match).split(/[,\s]+/)).filter(Boolean);
-  if (editing === "default" || edAddons.length || !match.length || !$("#p_check").checked) { $("#p_unsup").innerHTML = ""; return; }
+  if (editing === "default" || !match.length) { edSites = {}; renderSlots(); return; }
+  if (!edSites.match) { edSites = {match}; renderSlots(); }
   sitesTimer = setTimeout(async () => {
-    let r; try { r = await api("api/support", {method:"POST", body:{match, gallery_dl}}); } catch { return; }
-    if (seq === sitesSeq) $("#p_unsup").innerHTML = r.unsupported.length ? `<div class="need" style="margin-top:12px">⚠ ${unsupText(r.unsupported)} Add its file here if you have one.</div>` : "";
-  }, 500);
+    let r; try { r = await api("api/support", {method:"POST", body:{match, gallery_dl}}); } catch { r = {unsupported: [], known: false}; }
+    if (seq === sitesSeq) { edSites = {match, ...r}; renderSlots(); }
+  }, wait);
 }
-$("#p_match").addEventListener("input", checkSites);
+$("#p_match").addEventListener("input", () => checkSites());
 $("#p_check").onchange = e => {
   const on = e.target.checked;
-  if (changeText(o => { if (on) delete o.addon_check; else o.addon_check = false; })) checkSites(); else e.target.checked = !on;
+  if (changeText(o => { if (on) delete o.addon_check; else o.addon_check = false; })) renderSlots(); else e.target.checked = !on;
 };
 $("#pform").addEventListener("input", () => setDirty(true));
 let textTimer = null;
@@ -1606,8 +1661,8 @@ async function editProfile(id, preset){
   if (isDef) defaultProf = await api("api/profiles/default");
   const p = isDef ? defaultProf : isNew ? {...EMPTY_PROFILE, ...(preset||{})} : profiles.find(x => x.id === id);
   if (!p) return false;
-  editing = id; edFiles = {}; $("#p_unsup").innerHTML = "";
-  renderProfiles(); showMode("text"); setText(slim(p)); readAddons(p); checkSites(); edLoaded = JSON.stringify(slim(p));
+  editing = id; edFiles = {}; edPicked = ""; edSites = {}; edAddons = [];
+  renderProfiles(); showMode("text"); setText(slim(p)); readAddons(p); checkSites(0); edLoaded = JSON.stringify(slim(p));
   $("#p_newhelp").hidden = !isNew;
   $("#p_name").disabled = $("#p_match").disabled = isDef;
   $("#p_embed_help").innerHTML = isDef
@@ -1658,7 +1713,7 @@ $("#btnPSave").onclick = async () => {
       const before = (profiles.find(x => x.id === id) || {}).addons || [];
       const p = await api(`api/profiles/${encodeURIComponent(id)}`, {method:"PUT", body});
       await dropAddons(before.filter(n => !p.addons.includes(n)), p.id);
-      ids = [p.id]; toast(`Saved ${p.name}`); setDirty(false); edFiles = {}; edLoaded = ""; await loadProfiles();
+      ids = [p.id]; toast(`Saved ${p.name}`); setDirty(false); edFiles = {}; edPicked = ""; edLoaded = ""; await loadProfiles();
     }
     rereadMeta(); warnProfiles(ids);
   } catch(e){ toastErr(e.message, 6000); }
@@ -1781,7 +1836,8 @@ $("#addonfile").onchange = async e => {
   const want = id ? (miss.length === 1 ? miss[0] : "") : edAddons[slot] && !hasAddon(edAddons[slot]) ? edAddons[slot] : "";
   const name = want || addonName(f), others = usedBy(name).filter(n => !p || n !== p.name);
   if (others.length && !confirm(`${name}.py is also used by ${others.join(", ")}. Replace it there too?`)) return;
-  if (!id) { const l = [...edAddons]; l[slot] = name; edFiles[name] = content; setAddons([...new Set(l)]); return; }
+  if (!id) { if (!/^class \w+IE\b/m.test(content)) return toastErr(`${f.name} is not a yt-dlp add-on`, 6000);
+    const l = [...edAddons]; l[slot] = name; edFiles[name] = content; setAddons([...new Set(l)]); return; }
   try { const r = await api(`api/addons/${encodeURIComponent(name)}?profile=${encodeURIComponent(id)}`, {method:"PUT", body:{content}}); toast(`Added ${r.name}.py to ${p.name}`); await loadProfiles(); rereadMeta(); } catch(err){ toastErr(err.message, 7000); }
 };
 
