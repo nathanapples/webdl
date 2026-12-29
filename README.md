@@ -115,9 +115,9 @@ Settings is its own page (top right): Profiles, Cookies, Engines (update or pin 
 
 Engine **Auto** tries gallery-dl first, then yt-dlp. When gallery-dl hands a link off to yt-dlp, it uses the app's yt-dlp, so both stay on the version you choose in Engines.
 
-### yt-dlp add-ons
+### Custom sites
 
-For a site yt-dlp doesn't support, you can add your own [yt-dlp extractor plugin](https://github.com/yt-dlp/yt-dlp#developing-plugins): Settings > Engines > yt-dlp add-ons > **Add file**. Files are kept in `/config/plugins/yt_dlp_plugins/extractor`, and used for metadata and downloads from the next link on, with your saved cookies. An add-on is Python code that runs on your server, so only add ones you trust.
+For a site yt-dlp doesn't support, you can add your own site file, a [yt-dlp extractor plugin](https://github.com/yt-dlp/yt-dlp#developing-plugins): Settings > Engines > Custom sites > **Add file**. Files are kept in `/config/plugins/yt_dlp_plugins/extractor`, and used for metadata and downloads from the next link on, with your saved cookies. A site file is Python code that runs on your server, so only add ones you trust.
 
 ## API
 
@@ -132,7 +132,7 @@ For a site yt-dlp doesn't support, you can add your own [yt-dlp extractor plugin
 | GET/PUT/DELETE | `/api/cookies/{name}` | manage cookie sets |
 | GET | `/api/engines/{tool}` | installed / latest / available versions |
 | POST | `/api/engines/{tool}/install` | `{version: "latest" \| "nightly" \| "x.y.z"}` |
-| GET/PUT/DELETE | `/api/addons/{name}` | manage yt-dlp add-ons (`{content}`) |
+| GET/PUT/DELETE | `/api/addons/{name}` | manage custom sites (`{content}`) |
 | POST | `/q` or `/gallery-dl/q` | form field `url`, gallery-dl-server compatible quick queue |
 
 ## Security

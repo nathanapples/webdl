@@ -380,8 +380,8 @@ ul.plain{margin:0;padding-left:18px;font-size:14px}
 
     <div class="tab" id="t-engines">
       <div id="engcards"></div>
-      <label class="l" style="margin-top:22px">yt-dlp add-ons</label>
-      <p class="help">Python files that teach yt-dlp a new site. They run on your server, so only add ones you trust. Adding a file with the same name replaces it.</p>
+      <label class="l" style="margin-top:22px">Custom sites</label>
+      <p class="help">Files that teach webdl how to download from a site it doesn't support yet. They are Python code that runs on your server, so only add ones you trust. Adding a file with the same name replaces it.</p>
       <div class="list" id="addonlist"></div>
       <div class="row" style="margin-top:10px">
         <label class="btn" style="cursor:pointer">Add file<input type="file" id="addonfile" hidden></label>
@@ -1578,17 +1578,17 @@ $("#btnCkSave").onclick = async () => { const n=$("#ckname").value.trim(); if(!n
 $("#btnCkNew").onclick = () => { $("#ckname").value=""; $("#ckbody").value=""; };
 $("#ckfile").onchange = async e => { const f=e.target.files[0]; if(!f) return; $("#ckbody").value = await f.text(); if(!$("#ckname").value) $("#ckname").value = f.name.replace(/\.(txt|json)$/i,"").replace(/[^A-Za-z0-9._-]/g,"_"); };
 
-/* ---------- yt-dlp add-ons ---------- */
+/* ---------- custom sites (yt-dlp extractor plugins) ---------- */
 async function loadAddons(){
   const list = await api("api/addons");
   $("#addonlist").innerHTML = list.length ? list.map(a => `<div class="it"><div style="min-width:0"><b>${esc(a.name)}</b><div class="help" style="word-break:break-all">Adds: ${esc(a.extractors.join(", "))}<br>Updated ${new Date(a.modified*1000).toLocaleString()}</div></div>
-    <button class="btn sm danger" onclick="delAddon('${esc(a.name)}')">Delete</button></div>`).join("") : `<p class="muted" style="margin-top:0">No add-ons.</p>`;
+    <button class="btn sm danger" onclick="delAddon('${esc(a.name)}')">Delete</button></div>`).join("") : `<p class="muted" style="margin-top:0">No custom sites.</p>`;
 }
-async function delAddon(n){ if(!confirm(`Delete add-on "${n}"?`)) return; await api(`api/addons/${encodeURIComponent(n)}`, {method:"DELETE"}); loadAddons(); }
+async function delAddon(n){ if(!confirm(`Delete custom site "${n}"?`)) return; await api(`api/addons/${encodeURIComponent(n)}`, {method:"DELETE"}); loadAddons(); }
 $("#addonfile").onchange = async e => { const f=e.target.files[0]; e.target.value=""; if(!f) return;
   /* phones rename repeat downloads to "name (1).py" */
   const n = f.name.replace(/\.(py|txt)$/i,"").replace(/\s*\(\d+\)$/,"").replace(/[^A-Za-z0-9_]/g,"_");
-  try { const r = await api(`api/addons/${encodeURIComponent(n)}`, {method:"PUT", body:{content:await f.text()}}); toast(`Saved add-on ${r.name}`); loadAddons(); } catch(err){ toastErr(err.message, 7000); } };
+  try { const r = await api(`api/addons/${encodeURIComponent(n)}`, {method:"PUT", body:{content:await f.text()}}); toast(`Saved custom site ${r.name}`); loadAddons(); } catch(err){ toastErr(err.message, 7000); } };
 
 /* ---------- engines ---------- */
 let engPoll = null;

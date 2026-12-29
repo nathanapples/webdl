@@ -958,13 +958,13 @@ async def delete_cookie(name: str):
     return {"ok": True}
 
 
-# --------------------------------------------------------------------------- yt-dlp add-ons
+# --------------------------------------------------------------------------- custom sites (yt-dlp extractor plugins)
 ADDON_RE = r"[A-Za-z][A-Za-z0-9_]{0,63}"   # must be importable as a Python module
 
 
 def addon_path(name: str) -> Path:
     if not re.fullmatch(ADDON_RE, name):
-        raise HTTPException(400, "An add-on's file name may only contain letters, numbers and underscores")
+        raise HTTPException(400, "A custom site's file name may only contain letters, numbers and underscores")
     return ADDONS / f"{name}.py"
 
 
@@ -988,7 +988,7 @@ async def put_addon(name: str, req: TextBody):
     if not re.search(r"^class \w+IE\b", req.content, re.M):
         raise HTTPException(400, "No yt-dlp extractor found in this file")
     write_private(p, req.content)
-    applog(f"Saved yt-dlp add-on: {name}")
+    applog(f"Saved custom site: {name}")
     return addon_summary(p)
 
 
@@ -996,9 +996,9 @@ async def put_addon(name: str, req: TextBody):
 async def delete_addon(name: str):
     p = addon_path(name)
     if not p.exists():
-        raise HTTPException(404, f"Add-on '{name}' not found")
+        raise HTTPException(404, f"Custom site '{name}' not found")
     p.unlink()
-    applog(f"Removed yt-dlp add-on: {name}")
+    applog(f"Removed custom site: {name}")
     return {"ok": True}
 
 
