@@ -166,7 +166,7 @@ ul.plain{margin:0;padding-left:18px;font-size:14px}
 .trow .tsel{padding:5px 8px;font-size:14px}
 .star{background:none;border:0;color:var(--muted);font-size:19px;line-height:1;cursor:pointer;padding:0 2px}
 .star.on{color:var(--accent)}
-.linkx{background:none;border:0;color:var(--muted);text-decoration:underline;cursor:pointer;font-size:12px;padding:0}
+.linkx{background:none;border:0;font-family:inherit;color:var(--muted);text-decoration:underline;cursor:pointer;font-size:12px;padding:0}
 .nb{margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:8px;background:rgba(0,0,0,.15)}
 .nzone{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:46px;padding:8px;border:1px dashed rgba(255,255,255,.45);border-radius:8px;background:rgba(0,0,0,.2)}
 .nzone.over{border-color:var(--accent);background:rgba(240,180,0,.08)}
@@ -231,21 +231,29 @@ ul.plain{margin:0;padding-left:18px;font-size:14px}
 .pi > .need{margin:0;padding:0 12px 11px}
 .pi.open > .need{display:none}  /* the open profile shows its own */
 #pedit{padding:2px 12px 14px}
+/* its three views: files, text, form */
+.views{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:3px;max-width:420px;margin-bottom:14px;border-radius:9px;background:rgba(0,0,0,.28)}
+.views button{background:none;border:0;border-radius:7px;color:var(--muted);font:inherit;font-size:15px;padding:7px 4px;cursor:pointer}
+.views button:hover{color:#fff}
+.views button.on{background:#fff;color:var(--bg);font-weight:600}
+.views .dot{display:inline-block;width:7px;height:7px;margin-left:6px;border-radius:50%;background:var(--accent);vertical-align:2px}
 .slots{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.slot{min-width:0;border:1px solid rgba(255,255,255,.55);border-radius:8px;padding:9px 10px 10px;background:rgba(255,255,255,.05)}
-.slot.empty{border-style:dashed}
+@media (max-width:640px){.slots{grid-template-columns:1fr}}
+.slot{display:flex;align-items:center;gap:12px;min-width:0;min-height:68px;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:rgba(255,255,255,.05)}
+.slot > div:first-child{flex:1;min-width:0}
+.slot.empty{border-style:dashed;border-color:rgba(255,255,255,.45);background:none}
 .slot.bad{border-color:var(--accent)}
-.slot.off{border-color:var(--line);background:none}
-.slot.off > :not(.linkx){opacity:.5}
-.slot .t{font-size:13px;color:var(--muted)}
-.slot .n{font:13px/1.4 var(--mono);overflow-wrap:anywhere;margin:2px 0}
-.slot .help{margin:2px 0 0}
-.slot .need{margin:2px 0 0;font-size:13px}
-.slot .row{gap:4px 12px;margin-top:8px}
-.slot .row .linkx{margin:0;color:var(--err)}
-.slot .linkx{font-size:13px;margin-top:8px;padding:2px 0}
-#pedit .seg{display:flex;width:fit-content;margin-top:14px}
-#p_json{display:block;margin-top:10px;min-height:150px;max-height:65vh;max-height:65svh}
+.slot.off{background:none;border-style:dashed}
+.slot.off .t,.slot.off .help{opacity:.55}
+.slot .n{font:13px/1.4 var(--mono);overflow-wrap:anywhere;margin-top:1px}
+.slot .help,.slot .need{margin:1px 0 0;font-size:13px}
+.slot .act{flex:none;display:flex;flex-direction:column;align-items:center;gap:7px}
+.slot .linkx{font-size:13px}
+#pform > .grid2:first-child{margin-top:-14px}
+#pform textarea.f{min-height:84px}
+#padv{margin-top:14px;border-top:1px solid var(--line)}#padv summary{margin:12px 0 0}
+#pbar{display:flex;gap:8px;margin-top:14px}
+#p_json{display:block;min-height:150px;max-height:65vh;max-height:65svh}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
 @media (max-width:640px){.grid2{grid-template-columns:1fr}}
 .eng{padding:12px 0;border-bottom:1px solid var(--line)}
@@ -325,58 +333,62 @@ ul.plain{margin:0;padding-left:18px;font-size:14px}
           <label class="btn sm" style="cursor:pointer">Import files<input type="file" id="pimport" multiple hidden></label>
           <a class="btn sm" href="api/profiles/export">Export all</a>
         </div>
-        <p class="help" style="margin:10px 0 12px">Default applies to every download. A site profile adds to it when a link is from one of its sites.</p>
-        <div id="plist"></div>
+        <div id="plist" style="margin-top:14px"></div>
         <input type="file" id="addonfile" hidden>
       </div>
 
       <div id="pedit" hidden>
-        <div class="slots"><div class="slot" id="slotProfile"></div><div class="slot" id="slotAddon"></div></div>
-        <input type="file" id="proffile" accept=".json,.conf,.txt,application/json" hidden>
-        <div id="p_unsup"></div>
-        <label class="ck" id="p_check_box" style="margin-top:8px" hidden><input type="checkbox" id="p_check"> Warn me about this site</label>
-        <div class="seg"><button type="button" id="modeText" class="on">Text</button><button type="button" id="modeForm">Form</button></div>
+        <div class="views"><button type="button" id="viewFiles">Files</button><button type="button" id="viewText">Text</button><button type="button" id="viewForm">Form</button></div>
+        <div id="pfiles">
+          <div class="slots"><div class="slot" id="slotProfile"></div><div class="slot" id="slotAddon"></div></div>
+          <input type="file" id="proffile" accept=".json,.conf,.txt,application/json" hidden>
+          <div class="row" style="margin-top:12px;justify-content:flex-end">
+            <button class="linkx" style="font-size:14px;color:var(--err)" id="btnPDel">Delete profile</button>
+            <button class="linkx" style="font-size:14px" id="btnPReset">Reset to built-in</button>
+          </div>
+        </div>
         <div id="ptext">
           <textarea class="f" id="p_json" rows="8" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Profile as text" placeholder='{&#10;  "name": "Example",&#10;  "match": ["example.com"],&#10;  "engine": "gallery-dl"&#10;}'></textarea>
           <p class="need" id="p_jsonerr" hidden></p>
-          <p class="help" id="p_newhelp">Type or paste a profile, or add its file above. A list of profiles, an export or a whole gallery-dl.conf works too.</p>
+          <p class="help" id="p_newhelp">Type or paste a profile. A list of profiles, an export or a whole gallery-dl.conf works too.</p>
         </div>
         <div id="pform" hidden>
           <div class="grid2">
             <div><label class="l">Name</label><input class="f" id="p_name" placeholder="Example"></div>
-            <div><label class="l">Sites</label><input class="f" id="p_match" placeholder="example.com, example.net"></div>
             <div><label class="l">Engine</label><select class="f" id="p_engine"><option value="auto">Auto (gallery-dl, then yt-dlp)</option><option>gallery-dl</option><option>yt-dlp</option></select></div>
-            <div><label class="l">User field</label><input class="f mono" id="p_userfield" placeholder="author"></div>
           </div>
-          <p class="help">Sites match the domain and its subdomains. Use <span class="mono">re:</span> for a regex on the whole link.</p>
+          <label class="l">Sites</label><input class="f" id="p_match" placeholder="example.com, example.net">
+          <p class="help">Subdomains are included. <span class="mono">re:</span> starts a regex for the whole link.</p>
           <label class="l">Metadata</label>
-          <textarea class="f" id="p_metadata" rows="4" placeholder="album = My collection&#10;title = {title|description}"></textarea>
-          <p class="help">One per line: <span class="mono">field = value</span>. <span class="mono">{field}</span> pulls from the link's metadata, <span class="mono">{a|b}</span> uses the first that exists. Lines starting with <span class="mono">\fF</span> or <span class="mono">\fE</span> are gallery-dl formulas.</p>
-          <label class="l">Info fields</label>
-          <input class="f mono" id="p_fields" placeholder="title, uploader, date">
-          <p class="help">Which fields come first under <b>Metadata › More › All fields</b>, in order. User field is who posted it, listed right after them. Leave empty to use the Default profile's.</p>
-          <label class="l">Write tags into video / audio files</label>
-          <textarea class="f" id="p_embed" rows="6" placeholder="artist = {uploader|author}&#10;title = {title}"></textarea>
-          <p class="help" id="p_embed_help">One per line: <span class="mono">tag = template</span>. Written into each video / audio file gallery-dl downloads; empty values are skipped. yt-dlp writes its own standard tags plus keywords.</p>
-          <label class="l">Save as (name pattern)</label>
-          <div class="grid2">
-            <div><input class="f mono" id="p_name_gdl" placeholder="gallery-dl: e.g. {category}/{author}/{title}"></div>
-            <div><input class="f mono" id="p_name_yt" placeholder="yt-dlp: e.g. {uploader}/{title} [{id}]"></div>
+          <textarea class="f" id="p_metadata" rows="3" placeholder="album = My collection&#10;title = {title|description}"></textarea>
+          <p class="help">One <span class="mono">field = value</span> per line. <span class="mono">{a|b}</span> uses the first field the link has.</p>
+          <label class="l">Tags written into files</label>
+          <textarea class="f" id="p_embed" rows="4" placeholder="artist = {uploader|author}&#10;title = {title}"></textarea>
+          <p class="help" id="p_embed_help"></p>
+          <label class="l">Save as</label>
+          <div class="grid2" style="row-gap:8px">
+            <input class="f mono" id="p_name_gdl" aria-label="Save as, gallery-dl" placeholder="gallery-dl: {category}/{author}/{title}">
+            <input class="f mono" id="p_name_yt" aria-label="Save as, yt-dlp" placeholder="yt-dlp: {uploader}/{title} [{id}]">
           </div>
-          <p class="help">Folders and file name, separated by <span class="mono">/</span>; the extension is added for you. Easier to build on the main page: open <b>Metadata</b> and press <b>Edit</b> next to the file name. Empty = use the Default profile's naming (or the engine's own).</p>
-          <label class="l">gallery-dl options (JSON, same format as gallery-dl.conf)</label>
-          <textarea class="f" id="p_gdl" rows="8" placeholder='{"extractor": {"example": {"directory": ["{category}"]}}}'></textarea>
-          <div class="grid2">
-            <div><label class="l">yt-dlp extra arguments</label><input class="f mono" id="p_ytargs" placeholder="-f bestaudio -x"></div>
-            <div><label class="l">yt-dlp output template</label><input class="f mono" id="p_ytout" placeholder="(use the Default profile's)"></div>
-          </div>
-          <label class="l">Notes</label><input class="f" id="p_notes">
+          <p class="help"><span class="mono">/</span> starts a new folder. Easier to build on the main page, under <b>Metadata</b>.</p>
+          <details id="padv"><summary>Advanced</summary>
+            <div class="grid2">
+              <div><label class="l">User field</label><input class="f mono" id="p_userfield" placeholder="author"></div>
+              <div><label class="l">Info fields</label><input class="f mono" id="p_fields" placeholder="title, uploader, date"></div>
+            </div>
+            <p class="help">Who posted it, and which fields come first under Metadata › More.</p>
+            <label class="l">gallery-dl options (JSON)</label>
+            <textarea class="f" id="p_gdl" rows="5" placeholder='{"extractor": {"example": {"directory": ["{category}"]}}}'></textarea>
+            <div class="grid2">
+              <div><label class="l">yt-dlp arguments</label><input class="f mono" id="p_ytargs" placeholder="-f bestaudio -x"></div>
+              <div><label class="l">yt-dlp output template</label><input class="f mono" id="p_ytout" placeholder="(use the Default profile's)"></div>
+            </div>
+            <label class="l">Notes</label><input class="f" id="p_notes">
+          </details>
         </div>
-        <div class="row" style="margin-top:14px">
+        <div id="pbar" hidden>
           <button class="btn sm solid" id="btnPSave">Save</button>
           <button class="btn sm" id="btnPCancel">Cancel</button>
-          <button class="btn sm danger" id="btnPDel" style="margin-left:auto">Delete</button>
-          <button class="btn sm" id="btnPReset" style="margin-left:auto" hidden>Reset to built-in</button>
         </div>
         <div id="pexample" class="panel" hidden style="margin-top:16px">
           <div class="row between"><b>Example with the current link</b><span class="help" id="pex-src" style="margin:0"></span></div>
@@ -1426,7 +1438,7 @@ $("#btnClear").onclick = async () => { await api("api/jobs/clear", {method:"POST
 setInterval(loadJobs, 2500);
 
 /* ---------- profiles ---------- */
-let editing = null, editMode = "text", edDirty = false;  // editing: a profile id, "new", or null when none is open
+let editing = null, editMode = "text", edDirty = false, edView = "files";  // editing: a profile id, "new", or null when none is open. editMode: text or form, whichever holds the edits. edView: files, text or form, what is shown
 const EMPTY_PROFILE = {name:"",match:[],engine:"auto",metadata:{},embed_tags:{},fields:[],user_field:"",naming:{},gallery_dl:{},ytdlp_args:"",ytdlp_output:"",notes:"",addons:[],addon_check:true};
 // A gallery-dl formula starts with a form feed, which is invisible and lost when a line is trimmed. The form shows it as \f.
 const toLines = o => Object.entries(o||{}).map(([k,v]) => `${k} = ${typeof v==="string"?v.replace(/^\f/, "\\f"):JSON.stringify(v)}`).join("\n");
@@ -1485,7 +1497,7 @@ function renderProfiles(){
     if (open && ed.parentElement !== el) el.append(ed);
   });
   ed.hidden = !editing;
-  $("#orphans").innerHTML = (profiles.length ? "" : `<p class="muted">No site profiles yet.</p>`)
+  $("#orphans").innerHTML = (profiles.length ? "" : `<p class="muted">No site profiles yet. A site profile adds to Default when a link is from one of its sites.</p>`)
     + (addons||[]).filter(a => !usedBy(a.name).length).map(a => `<div class="it"><div style="min-width:0"><b>${esc(a.name)}.py</b>
      <div class="help">yt-dlp add-on without a profile. Still used for links from its site.</div></div>
      <button class="btn sm danger" onclick="delAddon('${esc(a.name)}')">Delete</button></div>`).join("");
@@ -1498,7 +1510,7 @@ function formToProfile(){
     naming:{...($("#p_name_gdl").value.trim() ? {"gallery-dl": $("#p_name_gdl").value.trim()} : {}), ...($("#p_name_yt").value.trim() ? {"yt-dlp": $("#p_name_yt").value.trim()} : {})},
     metadata:fromLines($("#p_metadata").value,"Metadata"), embed_tags:fromLines($("#p_embed").value,"Tags"), gallery_dl:gdl,
     ytdlp_args:$("#p_ytargs").value, ytdlp_output:$("#p_ytout").value, notes:$("#p_notes").value,
-    addons:edAddons, addon_check:$("#p_check").checked};
+    addons:edAddons, addon_check:edWarn};
 }
 function profileToForm(p){
   $("#p_name").value = p.name||""; $("#p_match").value = (p.match||[]).join(", ");
@@ -1508,6 +1520,7 @@ function profileToForm(p){
   $("#p_metadata").value = toLines(p.metadata); $("#p_embed").value = toLines(p.embed_tags);
   $("#p_gdl").value = Object.keys(p.gallery_dl||{}).length ? JSON.stringify(p.gallery_dl, null, 2) : "";
   $("#p_ytargs").value = p.ytdlp_args||""; $("#p_ytout").value = p.ytdlp_output||""; $("#p_notes").value = p.notes||"";
+  $("#padv").open = ["p_userfield","p_fields","p_gdl","p_ytargs","p_ytout"].some(i => $("#" + i).value);
 }
 /* A profile as text: only what is set, since everything left out means empty. */
 function slim(p){
@@ -1536,14 +1549,14 @@ function changeText(change){
   }
   setDirty(true); return true;
 }
-function setDirty(d){ edDirty = d; $("#btnPSave").disabled = !d; $("#btnPCancel").hidden = !d && editing !== "new"; }
+function setDirty(d){ edDirty = d; $("#btnPSave").disabled = !d; $("#pbar").hidden = !d; }
 
 /* the add-on files of the profile being edited; a newly picked one is only sent when the profile is saved */
 let edAddons = [], edFiles = {}, sitesTimer = null, sitesSeq = 0;
 const hasAddon = n => (addons || []).some(a => a.name === n);
 function readAddons(p){
   edAddons = (Array.isArray(p.addons) ? p.addons : String(p.addons || "").split(/[,\s]+/)).map(n => String(n).replace(/\.py$/, "")).filter(Boolean);
-  $("#p_check").checked = p.addon_check !== false;
+  edWarn = p.addon_check !== false;
   edBundle = isBundle(p); renderSlots();
 }
 function setAddons(names){
@@ -1551,32 +1564,33 @@ function setAddons(names){
   edAddons = names; renderSlots(); checkSites();
 }
 /* An open profile's two files. The add-on slot is greyed out unless the site needs an add-on or has one. */
-let edBundle = false, edPicked = "", edSites = {};  // edPicked: the profile file just picked; edSites: what /api/support says
+let edWarn = true, edBundle = false, edPicked = "", edSites = {};  // edPicked: the profile file just picked; edSites: what /api/support says
 function renderSlots(){
   const saved = editing !== "new", none = !saved && !edPicked;
-  $("#slotProfile").className = "slot" + (none ? " empty" : "");
-  $("#slotProfile").innerHTML = `<div class="t">Profile file</div>`
-    + (none ? `<div class="help">Pick a file, or type below</div>` : `<div class="n">${edPicked ? esc(edPicked) : `<a href="#" id="profdl" title="Download">${esc(editing)}.json</a>`}</div>`)
-    + (edPicked ? `<div class="help">used when you save</div>` : "")
-    + `<div class="row"><button type="button" class="btn sm" id="btnProfFile">${none ? "Add file" : "Replace"}</button></div>`;
-  $("#btnProfFile").onclick = () => $("#proffile").click();
+  const act = (label, fn, cls = "btn sm") => `<button type="button" class="${cls}" onclick="${fn}">${label}</button>`;
+  const slot = (el, cls, title, body, acts) => { $(el).className = "slot " + cls; $(el).innerHTML = `<div><div class="t">${title}</div>${body}</div>${acts ? `<div class="act">${acts}</div>` : ""}`; };
+  const pick = "$('#proffile').click()";
+  slot("#slotProfile", none ? "empty" : "", "Profile",
+    none ? `<div class="help">A file, or use Text or Form</div>`
+      : `<div class="n">${edPicked ? esc(edPicked) : `<a href="#" id="profdl" title="Download">${esc(editing)}.json</a>`}</div>${edPicked ? `<div class="help">Used when you save</div>` : ""}`,
+    act(none ? "Add" : "Replace", pick));
   if ($("#profdl")) $("#profdl").onclick = e => { e.preventDefault(); downloadProfile(); };
 
-  const bad = (edSites.unsupported || []).length > 0, warn = $("#p_check").checked;
-  const needed = bad && warn, off = !edAddons.length && !needed && edSites.known !== false;
-  const why = editing === "default" ? "Default doesn't use one" : edBundle ? "Add it to one profile at a time" : !edSites.match ? "Only for sites that need one"
-    : edSites.known === undefined ? "Checking the site…" : bad ? "Warning turned off" : "Not needed for this site";
-  $("#slotAddon").className = "slot" + (edAddons.length ? "" : off ? " off" : needed ? " empty bad" : " empty");
-  $("#slotAddon").innerHTML = `<div class="t">yt-dlp add-on file</div>` + (edAddons.length ? edAddons.map((n, i) => {
-      const have = hasAddon(n), picked = n in edFiles;
-      return `<div class="n">${have && !picked ? `<a href="api/addons/${encodeURIComponent(n)}" download title="Download">${esc(n)}.py</a>` : `${esc(n)}.py`}</div>
-        ${picked ? `<div class="help">added when you save</div>` : have ? "" : `<div class="need">⚠ not installed</div>`}
-        <div class="row"><button type="button" class="btn sm" onclick="pickAddon('', ${i})">${have || picked ? "Replace" : "Add file"}</button>
-        <button type="button" class="linkx" onclick="setAddons(edAddons.filter((_, i) => i !== ${i}))">Remove</button></div>`; }).join("")
-    : off ? `<div class="help">${why}</div>${editing === "default" || edBundle ? "" : `<button type="button" class="linkx" onclick="pickAddon('', 0)">Add anyway</button>`}`
-    : `<div class="${needed ? "need" : "help"}">${needed ? "This site needs one" : "Only for sites that need one"}</div><div class="row"><button type="button" class="btn sm" onclick="pickAddon('', 0)">Add file</button></div>`);
-  $("#p_unsup").innerHTML = needed && !edAddons.length ? `<div class="need" style="margin-top:10px">⚠ ${unsupText(edSites.unsupported)}</div>` : "";
-  $("#p_check_box").hidden = !bad || edAddons.length > 0;
+  const bad = edSites.unsupported || [], needed = bad.length > 0 && edWarn && !edAddons.length;
+  if (edAddons.length) slot("#slotAddon", "", "yt-dlp add-on" + (edAddons.length > 1 ? "s" : ""),
+    edAddons.map(n => `<div class="n">${hasAddon(n) && !(n in edFiles) ? `<a href="api/addons/${encodeURIComponent(n)}" download title="Download">${esc(n)}.py</a>` : `${esc(n)}.py`}</div>
+      ${n in edFiles ? `<div class="help">Added when you save</div>` : hasAddon(n) ? "" : `<div class="need">Not installed</div>`}`).join(""),
+    edAddons.map((n, i) => act(hasAddon(n) || n in edFiles ? "Replace" : "Add", `pickAddon('', ${i})`) + act("Remove", `setAddons(edAddons.filter((_, i) => i !== ${i}))`, "linkx")).join(""));
+  else if (needed) slot("#slotAddon", "empty bad", "yt-dlp add-on", `<div class="need">Probably needed: neither engine supports ${addonNames(bad)}</div>`,
+    act("Add", "pickAddon('', 0)") + act("Ignore", "setWarn(false)", "linkx"));
+  else if (edSites.known === false) slot("#slotAddon", "empty", "yt-dlp add-on", `<div class="help">Only for sites that need one</div>`, act("Add", "pickAddon('', 0)"));
+  else slot("#slotAddon", "off", "yt-dlp add-on",
+    `<div class="help">${editing === "default" ? "Not used by Default" : edBundle ? "Add it to one profile at a time" : !edSites.match ? "Only for sites that need one" : edSites.known === undefined ? "Checking the site…" : bad.length ? "Warning ignored" : "Not needed for this site"}</div>`,
+    editing === "default" || edBundle ? "" : act("Add anyway", "pickAddon('', 0)", "linkx") + (bad.length ? act("Warn again", "setWarn(true)", "linkx") : ""));
+  $("#viewFiles").innerHTML = "Files" + (needed || edAddons.some(n => !hasAddon(n) && !(n in edFiles)) ? `<span class="dot" title="Add-on needed"></span>` : "");
+}
+function setWarn(on){
+  if (changeText(o => { if (on) delete o.addon_check; else o.addon_check = false; })) { edWarn = on; renderSlots(); }
 }
 function downloadProfile(){
   const p = editing === "default" ? defaultProf : profiles.find(x => x.id === editing), a = document.createElement("a");
@@ -1603,7 +1617,7 @@ $("#proffile").onchange = async e => {
         if (edAddons.length && !(o.addons || []).length) o.addons = edAddons;  // the other slot keeps its file
       }
     } else if (!isBundle(o) && edAddons.length && !(o.addons || []).length) o.addons = edAddons;
-    edPicked = f.name; showMode("text"); setText(o); readAddons(o); setDirty(true); checkSites(); renderExample();
+    edPicked = f.name; editMode = "text"; setText(o); readAddons(o); setDirty(true); checkSites(); renderExample();
   } catch(err){ toastErr(err.message, 7000); }
 };
 function checkSites(wait = 500){
@@ -1621,10 +1635,6 @@ function checkSites(wait = 500){
   }, wait);
 }
 $("#p_match").addEventListener("input", () => checkSites());
-$("#p_check").onchange = e => {
-  const on = e.target.checked;
-  if (changeText(o => { if (on) delete o.addon_check; else o.addon_check = false; })) renderSlots(); else e.target.checked = !on;
-};
 $("#pform").addEventListener("input", () => setDirty(true));
 let textTimer = null;
 $("#p_json").addEventListener("input", () => {
@@ -1644,17 +1654,20 @@ function setMode(m){
       profileToForm({...EMPTY_PROFILE, ...o, ...(editing === "default" ? {name: "Default", match: []} : {})}); readAddons(o);
     }
   } catch(e) { return toastErr(e.message, 6000); }
-  showMode(m); renderExample();
+  editMode = m; showView(m);
 }
-function showMode(m){
-  editMode = m; $("#p_jsonerr").hidden = true;
-  $("#pform").hidden = m !== "form"; $("#ptext").hidden = m !== "text";
-  $("#modeForm").classList.toggle("on", m==="form"); $("#modeText").classList.toggle("on", m==="text");
-  fitText();
+function showView(v){
+  edView = v; $("#p_jsonerr").hidden = true;
+  for (const [k, box] of [["Files", "#pfiles"], ["Text", "#ptext"], ["Form", "#pform"]]) {
+    const on = v === k.toLowerCase(); $(box).hidden = !on; $("#view" + k).classList.toggle("on", on); $("#view" + k).setAttribute("aria-pressed", on);
+  }
+  fitText(); renderExample();
 }
-$("#modeForm").onclick = () => setMode("form");
-$("#modeText").onclick = () => setMode("text");
-/* opens a profile in the list, on its text. False if unsaved changes to another one are kept. */
+for (const v of ["Files", "Text", "Form"]) $("#view" + v).onclick = () => {
+  const m = v.toLowerCase(); if (m === "files") showView(m); else setMode(m);
+  try { if (edView === m) localStorage.setItem("webdl.profview", m); } catch {}
+};
+/* opens a profile in the list, on the view used last. False if unsaved changes to another one are kept. */
 async function editProfile(id, preset){
   if (editing && edDirty && !confirm("Discard your unsaved changes?")) return false;
   const isDef = id === "default", isNew = id === "new";
@@ -1662,14 +1675,16 @@ async function editProfile(id, preset){
   const p = isDef ? defaultProf : isNew ? {...EMPTY_PROFILE, ...(preset||{})} : profiles.find(x => x.id === id);
   if (!p) return false;
   editing = id; edFiles = {}; edPicked = ""; edSites = {}; edAddons = [];
-  renderProfiles(); showMode("text"); setText(slim(p)); readAddons(p); checkSites(0); edLoaded = JSON.stringify(slim(p));
+  editMode = "text"; renderProfiles(); showView("files"); setText(slim(p)); readAddons(p); checkSites(0); edLoaded = JSON.stringify(slim(p));
   $("#p_newhelp").hidden = !isNew;
   $("#p_name").disabled = $("#p_match").disabled = isDef;
   $("#p_embed_help").innerHTML = isDef
-    ? 'One per line: <span class="mono">tag = template</span>. Written into every video / audio file gallery-dl downloads; empty values are skipped. Tags are written as <span class="mono">keywords</span>, the tag-list field MP4, MKV, WebM and MP3 all support. yt-dlp writes its own standard tags plus keywords.'
-    : 'One per line: <span class="mono">tag = template</span>. Added on top of the Default profile\'s tags; a line with an empty value (<span class="mono">comment =</span>) turns that tag off for this site.';
+    ? 'One <span class="mono">tag = template</span> per line, for every video and audio file from gallery-dl. yt-dlp writes its own.'
+    : 'One <span class="mono">tag = template</span> per line, on top of Default\'s. An empty value turns that tag off.';
   $("#btnPDel").hidden = isDef || isNew; $("#btnPReset").hidden = !isDef;
-  setDirty(!!preset); renderExample();
+  setDirty(!!preset);
+  let view = null; try { view = localStorage.getItem("webdl.profview"); } catch {}
+  if (view === "text" || view === "form") setMode(view);
   const el = $("#pedit").parentElement, r = el.getBoundingClientRect();
   if (r.top < 0 || r.bottom > innerHeight) el.scrollIntoView();
   return true;
@@ -1685,7 +1700,7 @@ function refillEditor(){
   if (editMode === "text") setText(slim(p)); else profileToForm(p);
   readAddons(p); checkSites(); renderExample();
 }
-$("#btnPNew").onclick = async () => { if (editing === "new" || await editProfile("new")) $("#p_json").focus(); };
+$("#btnPNew").onclick = async () => { if (editing === "new" || await editProfile("new")) if (edView === "text") $("#p_json").focus(); };
 $("#btnPCancel").onclick = () => closeEditor();
 $("#btnPReset").onclick = async () => {
   if (!confirm("Reset the Default profile to the built-in settings?")) return;
@@ -1772,7 +1787,7 @@ function currentDraft(){
 }
 function renderExample(){
   const box = $("#pexample"), sample = exampleSample();
-  if (!sample || $("#pedit").hidden) { box.hidden = true; return; }
+  if (!sample || $("#pedit").hidden || edView === "files") { box.hidden = true; return; }
   box.hidden = false;
   const d = currentDraft() || {}, engine = (d.engine && d.engine !== "auto") ? d.engine : preview.engine;
   const n = (preview.items || []).length;
