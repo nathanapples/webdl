@@ -98,6 +98,7 @@ yt-dlp downloads use yt-dlp's own `--embed-metadata` tags (title, artist, date, 
 - **Tags** written into video/audio files, as `tag = template` lines (an empty value turns a Default tag off)
 - **gallery-dl options**: any JSON in the same format as `gallery-dl.conf`
 - **yt-dlp** extra arguments and output template
+- **Needs yt-dlp add-ons**: see [yt-dlp add-ons](#yt-dlp-add-ons)
 
 **Import file** and **Paste text** accept a profiles export, a single profile, a list of profiles, or a whole `gallery-dl.conf`. **Export** downloads everything as one JSON file. No site profiles ship with the app; profiles, cookies and your gallery-dl config live only in the `/config` folder.
 
@@ -121,7 +122,9 @@ Engine **Auto** tries gallery-dl first, then yt-dlp. When gallery-dl hands a lin
 
 ### yt-dlp add-ons
 
-For a site yt-dlp doesn't support, you can add your own [yt-dlp extractor plugin](https://github.com/yt-dlp/yt-dlp#developing-plugins): Settings > Engines > yt-dlp add-ons > **Add file**. Files are kept in `/config/plugins/yt_dlp_plugins/extractor`, and used for metadata and downloads from the next link on, with your saved cookies. An add-on is Python code that runs on your server, so only add ones you trust.
+For a site yt-dlp doesn't support, you can add your own [yt-dlp extractor plugin](https://github.com/yt-dlp/yt-dlp#developing-plugins): Settings > Profiles > yt-dlp add-ons > **Add file**. Files are kept in `/config/plugins/yt_dlp_plugins/extractor`, and used for metadata and downloads from the next link on, with your saved cookies. An add-on is Python code that runs on your server, so only add ones you trust.
+
+A profile can say which add-ons it needs: tick them under **Needs yt-dlp add-ons**, or set `"addons": ["example"]` (the file name without `.py`) in the profile's text. The app then warns you when one isn't installed: in the profile list, when you import or save the profile, and when you preview or download a link that uses it. A profile file only names its add-ons, so share the add-on file along with it.
 
 ## API
 
